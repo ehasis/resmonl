@@ -18,7 +18,7 @@ Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráfi
 
 | Métrica | Meta | Como medir |
 |---|---|---|
-| Tamanho do `.exe` | ≤ 150 KB (stretch: ≤ 64 KB) | tamanho do arquivo |
+| Tamanho do `.exe` | ≤ 150 KB | tamanho do arquivo |
 | **Private bytes (métrica principal)** | ≤ 12 MB | `(Get-Process rexmon).PrivateMemorySize64` |
 | Acréscimo de working set | ≤ +12 MB sobre a janela vazia (referência: 11,7 MB) | `(Get-Process rexmon).WorkingSet64` menos a referência |
 | Working set total | só informativo, não é meta | idem |
@@ -137,7 +137,9 @@ exmon-probe.exe [amostras] [intervalo_ms]` (em vez de um modo `--console`: o app
 
 **Entregável:** as preferências persistem entre execuções.
 
-**Testado (Fase 3):** `.ini` criado ao fechar; opções lidas do `.ini` (estilo/topmost/layered conferidos via `GetWindowLongPtr`); clique direito físico → menu → alternância de "Sem bordas"; arraste salva X/Y; posição fora de qualquer monitor → padrão; pasta somente leitura → `%APPDATA%exmonexmon.ini`. `.exe` com 44 KB.
+**Testado (Fase 3):** `.ini` criado ao fechar; opções lidas do `.ini` (estilo/topmost/layered conferidos via `GetWindowLongPtr`); clique direito físico → menu → alternância de "Sem bordas"; arraste salva X/Y; posição fora de qualquer monitor → padrão; pasta somente leitura → `%APPDATA%
+exmon
+exmon.ini`. `.exe` com 44 KB.
 
 ### Fase 4: Endurecimento e otimização (≈ 1,5 dia)
 - [ ] Teste de 24 h: handles, objetos GDI e working set estáveis
@@ -147,7 +149,6 @@ exmon-probe.exe [amostras] [intervalo_ms]` (em vez de um modo `--console`: o app
 - [ ] `SetProcessWorkingSetSize(-1,-1)` após a inicialização (opcional, avaliar o efeito real)
 - [ ] `SetCoalescableTimer` com tolerância de cerca de 10 % do intervalo
 - [ ] Medir e registrar todas as métricas da seção 2 no `README`
-- [ ] **Stretch:** build sem CRT (`/NODEFAULTLIB`, `WinMainCRTStartup` próprio, `wsprintfW` no lugar de `printf`) para ficar abaixo de 64 KB
 
 **Entregável:** release candidate dentro das metas.
 
@@ -209,5 +210,6 @@ Itens levantados na entrevista e deixados de fora conscientemente:
 - Top N de processos por recurso
 - Modo overlay/HUD sem bordas, preso ao canto
 - Temas claro e escuro seguindo o sistema (`AppsUseLightTheme`)
+- Build sem CRT (`-nostdlib -nostartfiles`, `wWinMainCRTStartup` próprio, sem `api-ms-win-crt-*`). Ganho estimado: 10 a 15 KB no exe e algumas centenas de KB de RAM; exige formatar floats à mão (`wsprintfW` não formata). Movido da Fase 4 em 2026-12-03: o exe já tem 44 KB
 - Coleta sem PDH (`IOCTL_DISK_PERFORMANCE` + `D3DKMTQueryStatistics`) para economizar ≈ 9 MB e cerca de 2 s de init
 - Temperaturas (exige driver ou WMI de fabricante, o que conflita com a leveza)
