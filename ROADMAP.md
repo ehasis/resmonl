@@ -28,7 +28,7 @@ Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráfi
 | Dependências | nenhuma DLL fora do sistema | `llvm-objdump -p build\rexmon.exe` |
 | Handles / GDI objects | estáveis ao longo de 24 h (sem vazamento) | Task Manager (colunas GDI/Handles) |
 
-> **Modo leve (`UsePdh=0`):** sem disco e GPU, o app fica em ≈ 2,0 MB de private bytes e ≈ 13 MB de working set.
+> **Modo leve (`UsePdh=0`):** só a GPU fica sem valor (o disco não usa PDH desde 2026-12-03); o app fica em ≈ 2,0 MB de private bytes e ≈ 13 MB de working set.
 >
 > **Por que não há meta de working set total:** uma janela Win32 **vazia** já tem cerca de 11,7 MB de working set no Windows 11, quase tudo em páginas compartilhadas de user32, gdi32, DWM e text services, que o app não controla. Por isso, a métrica principal passou a ser private bytes e o working set é medido como acréscimo sobre a referência da Fase 0 (decisão do usuário, 2026-12-03).
 >
@@ -46,7 +46,8 @@ Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráfi
 │     │               cpu.c   GetSystemTimes            (sem PDH)         │
 │     │               mem.c   GlobalMemoryStatusEx      (sem PDH)         │
 │     │               net.c   GetIfTable2 (iphlpapi)    (sem PDH)         │
-│     │               pdh.c   1 query PDH: disco + GPU                    │
+│     │               disk.c  IOCTL_DISK_PERFORMANCE   (sem PDH)         │
+│     │               pdh.c   1 query PDH: só GPU + VRAM                  │
 │     ▼                                                                   │
 │  ring buffers (6 × 120 amostras, float) ── memória estática (≈ 3 KB)    │
 │     │                                                                   │
@@ -61,7 +62,7 @@ Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráfi
 **Princípios:**
 - **Uma thread de UI**: a coleta roda no próprio loop de mensagens. A exceção é uma thread de init que só executa o `pdh_init` (≈ 2 s), avisa com `WM_APP_PDH_READY` e termina.
 - **Zero alocação dinâmica depois da inicialização**: buffers estáticos e objetos GDI criados uma vez.
-- **APIs baratas primeiro**: PDH só onde não há alternativa simples (disco e GPU).
+- **APIs baratas primeiro**: PDH só onde não há alternativa simples (GPU).
 - **Não pintar o que ninguém vê**: com a janela minimizada ou ocluída, a coleta continua e a pintura para.
 
 ### 3.1 Fontes de dados
@@ -70,7 +71,7 @@ Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráfi
 |---|---|---|---|
 | CPU | `GetSystemTimes` (delta idle/kernel/user) | % total | kernel inclui idle, então é preciso descontar |
 | Memória | `GlobalMemoryStatusEx` | % em uso + GB usados/total | `dwMemoryLoad` ou cálculo com `ullAvailPhys` |
-| Disco | PDH `\PhysicalDisk(_Total)\Disk Bytes/sec` e `\PhysicalDisk(_Total)\% Idle Time` | MB/s (gráfico) + % ativo (100 − idle) | gráfico em escala automática |
+| Disco | `IOCTL_DISK_PERFORMANCE` em cada `\\.\PhysicalDriveN` (aberto com acesso 0, sem admin) | MB/s (soma, gráfico) + % ativo (média de 1 − Δidle/Δquery) | só discos internos: barramento SATA/ATA/NVMe/SAS/SCSI/RAID/UFS/SCM e não removível (fora USB/SD/1394, iSCSI/Fibre, VHD/Spaces/Virtual). Validado contra o PDH: valores idênticos, ≈ 9 µs por amostra |
 | Rede | `GetIfTable2`, soma de `InOctets`/`OutOctets` | ↓/↑ em KB/s ou MB/s | por padrão, filtra só `HardwareInterface && OperStatus == Up` para não contar a mesma coisa duas vezes via VPN/Hyper-V/loopback |
 | GPU | PDH `\GPU Engine(*)\Utilization Percentage` | % (como o Task Manager) | somar por `engtype_*` e pegar o **máximo** entre os tipos de engine |
 | VRAM (opcional, mesma query) | PDH `\GPU Adapter Memory(*)\Dedicated Usage` | GB | somente texto, sem gráfico |
@@ -95,7 +96,7 @@ Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráfi
 - [x] `cpu.c`: `GetSystemTimes`, cálculo por delta
 - [x] `mem.c`: `GlobalMemoryStatusEx`
 - [x] `net.c`: `GetIfTable2` + filtro de interface física + `FreeMibTable`; tratar o *wrap*/reset dos contadores (NIC reconectada)
-- [x] `pdh.c`: uma `PDH_HQUERY` com disco + GPU via `PdhAddEnglishCounterW`; GPU com `PdhGetFormattedCounterArrayW` (as instâncias por processo aparecem e somem)
+- [x] `pdh.c`: uma `PDH_HQUERY` com disco + GPU via `PdhAddEnglishCounterW`; GPU com `PdhGetFormattedCounterArrayW` (as instâncias por processo aparecem e somem). **Atualização (2026-12-03):** o disco saiu do PDH e foi para `disk.c` (IOCTL)
 - [x] Interface única: `collect_init()` / `collect_sample(Sample *)` / `collect_shutdown()` (`src/collect/collect.h`)
 - [x] Ferramenta de console separada `build.bat probe` → `build
 exmon-probe.exe [amostras] [intervalo_ms]` (em vez de um modo `--console`: o app principal fica sem código de diagnóstico)
@@ -125,13 +126,13 @@ exmon-probe.exe [amostras] [intervalo_ms]` (em vez de um modo `--console`: o app
 ### Fase 3: Configurações básicas (≈ 1 dia)
 - [x] `rexmon.ini` ao lado do `.exe`, com fallback para `%APPDATA%\rexmon\rexmon.ini` se a pasta for somente leitura
 - [x] Chaves: `Interval` (500/1000/2000/5000 ms), `TopMost` (0/1), `Opacity` (40–100 %), `X`, `Y`, `W`, `H`, `Borderless` (0/1)
-- [x] `UsePdh` (0/1, padrão 1) + item de menu "Disco e GPU (PDH)": com 0, o PDH não é carregado e os painéis de disco e GPU mostram "desativado". Medido: private bytes de 2,0 MB (contra 11,6 MB) e working set de 13,0 MB. Desligar pelo menu fecha a query, mas o catálogo só sai da memória ao reiniciar (pedido do usuário, 2026-12-03)
+- [x] `UsePdh` (0/1, padrão 1) + item de menu "GPU (PDH)": com 0, o PDH não é carregado e o painel da GPU mostra "desativado" (o disco continua funcionando via IOCTL). Medido: private bytes de 2,0 MB (contra 11,6 MB) e working set de 13,0 MB. Desligar pelo menu fecha a query, mas o catálogo só sai da memória ao reiniciar (pedido do usuário, 2026-12-03)
 - [x] Menu de contexto (botão direito) para alterar tudo, sem diálogo nem resource editor:
   - Intervalo ▸ 0,5 s / 1 s / 2 s / 5 s
   - ✓ Sempre no topo
   - Transparência ▸ 100 / 90 / 80 / 70 / 60 %
   - ✓ Sem bordas
-  - ✓ Disco e GPU (PDH)
+  - ✓ GPU (PDH)
   - Sair
 - [x] Transparência via `WS_EX_LAYERED` + `SetLayeredWindowAttributes` (o `WS_EX_LAYERED` é removido em 100 %)
 - [x] Sem bordas: `WS_POPUP`; as beiradas (6 px lógicos) redimensionam e o resto arrasta; o duplo clique maximiza e restaura (`WS_MAXIMIZEBOX`), limitado à área de trabalho (`WM_GETMINMAXINFO`) para não cobrir a barra de tarefas
@@ -174,7 +175,7 @@ rexmon/
 │  ├─ ring.c/.h       # ring buffers estáticos
 │  ├─ config.c/.h     # leitura e escrita do .ini e menu de contexto
 │  └─ collect/
-│     ├─ cpu.c  mem.c  net.c  pdh.c  collect.h
+│     ├─ cpu.c  mem.c  net.c  disk.c  pdh.c  collect.c/.h
 ├─ res/
 │  ├─ rexmon.rc  rexmon.ico  rexmon.manifest
 ├─ build.bat
@@ -186,10 +187,10 @@ rexmon/
 
 | Risco | Impacto | Mitigação |
 |---|---|---|
-| PDH: custo fixo de ≈ 9 MB e init de 1,6 a 2,9 s (medido) | RAM e tempo de abertura | metas revistas (§2); na Fase 2, a janela abre antes e o `pdh_init` roda depois (disco/GPU mostram "…" até ficarem prontos) |
+| PDH: custo fixo de ≈ 9 MB e init de 1,6 a 2,9 s (medido) | RAM e tempo de abertura | metas revistas (§2); na Fase 2, a janela abre antes e o `pdh_init` roda depois (a GPU mostra "…" até ficar pronta) |
 | Contador `GPU Engine(*)` caro: centenas de instâncias por processo | CPU | medido: ≈ 0,7 ms dentro do pdh; aceitável com a meta de 2 ms |
 | Nomes de contadores PDH localizados (pt-BR) | coletor quebra | `PdhAddEnglishCounterW` |
-| Contadores de disco desativados (`diskperf -n`) | disco "n/d" | detectar e mostrar a dica `diskperf -y` |
+| Disco sem suporte a `IOCTL_DISK_PERFORMANCE` ou máquina só com discos excluídos pelo filtro | disco "n/d" | `rexmon-probe` lista cada `PhysicalDrive` e diz se entra ou não. Só um NVMe interno foi testado; a exclusão de USB/VHD/Spaces está no código, mas não foi exercitada |
 | Dupla contagem de rede (VPN, vSwitch) | valores inflados | filtrar `HardwareInterface` por padrão |
 | Driver de GPU sem contadores (VMs, RDP) | GPU "n/d" | degradar de forma graciosa e ocultar o valor |
 | Flicker / custo de pintura em DPI alto | CPU e UX | backbuffer único, pintar só o necessário |
@@ -215,5 +216,5 @@ Itens levantados na entrevista e deixados de fora conscientemente:
 - Modo overlay/HUD sem bordas, preso ao canto
 - Temas claro e escuro seguindo o sistema (`AppsUseLightTheme`)
 - Build sem CRT (`-nostdlib -nostartfiles`, `wWinMainCRTStartup` próprio, sem `api-ms-win-crt-*`). Ganho estimado: 10 a 15 KB no exe e algumas centenas de KB de RAM; exige formatar floats à mão (`wsprintfW` não formata). Movido da Fase 4 em 2026-12-03: o exe já tem 44 KB
-- Coleta sem PDH (`IOCTL_DISK_PERFORMANCE` + `D3DKMTQueryStatistics`) para economizar ≈ 9 MB e cerca de 2 s de init
+- GPU sem PDH (`D3DKMTQueryStatistics`, sem cabeçalho no MinGW) para economizar ≈ 9 MB e cerca de 2 s de init. O disco já saiu do PDH (`disk.c`)
 - Temperaturas (exige driver ou WMI de fabricante, o que conflita com a leveza)

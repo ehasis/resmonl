@@ -1,4 +1,4 @@
-/* Disco e GPU via PDH: uma única query.
+/* GPU e VRAM via PDH: uma única query. (O disco saiu do PDH: ver disk.c.)
  *
  * - Sempre PdhAddEnglishCounterW: os nomes localizados (pt-BR) quebram PdhAddCounterW.
  * - GPU: \GPU Engine(*) tem uma instância por processo × engine. A utilização de
@@ -20,7 +20,7 @@ typedef struct {
 } Engine;
 
 static PDH_HQUERY   query;
-static PDH_HCOUNTER c_disk_bytes, c_disk_idle, c_gpu_util, c_gpu_mem;
+static PDH_HCOUNTER c_gpu_util, c_gpu_mem;
 static unsigned     avail;
 static BYTE        *buf;
 static DWORD        buf_cap;
@@ -37,10 +37,6 @@ unsigned pdh_init(void)
     if (PdhOpenQueryW(NULL, 0, &query) != ERROR_SUCCESS)
         return 0;
 
-    int d1 = add(L"\\PhysicalDisk(_Total)\\Disk Bytes/sec", &c_disk_bytes);
-    int d2 = add(L"\\PhysicalDisk(_Total)\\% Idle Time", &c_disk_idle);
-    if (d1 && d2)
-        avail |= SAMPLE_HAS_DISK;
     if (add(L"\\GPU Engine(*)\\Utilization Percentage", &c_gpu_util))
         avail |= SAMPLE_HAS_GPU;
     if (add(L"\\GPU Adapter Memory(*)\\Dedicated Usage", &c_gpu_mem))
@@ -62,17 +58,6 @@ void pdh_shutdown(void)
         buf = NULL;
         buf_cap = 0;
     }
-}
-
-static int value(PDH_HCOUNTER c, double *out)
-{
-    PDH_FMT_COUNTERVALUE v;
-    if (PdhGetFormattedCounterValue(c, PDH_FMT_DOUBLE | PDH_FMT_NOCAP100, NULL, &v) != ERROR_SUCCESS)
-        return 0;
-    if (v.CStatus != PDH_CSTATUS_VALID_DATA && v.CStatus != PDH_CSTATUS_NEW_DATA)
-        return 0;
-    *out = v.doubleValue;
-    return 1;
 }
 
 static PDH_FMT_COUNTERVALUE_ITEM_W *array(PDH_HCOUNTER c, DWORD fmt, DWORD *count)
@@ -157,21 +142,12 @@ static uint64_t gpu_vram(void)
 
 void pdh_sample(Sample *s)
 {
-    s->disk_bps = s->disk_active_pct = s->gpu_pct = 0.0f;
+    s->gpu_pct = 0.0f;
     s->vram_used = 0;
-    s->flags = avail;
+    s->flags |= avail;  /* |=: o disco (disk.c) também marca flags */
     if (!query || PdhCollectQueryData(query) != ERROR_SUCCESS)
         return;
 
-    if (avail & SAMPLE_HAS_DISK) {
-        double bps, idle;
-        if (value(c_disk_bytes, &bps))
-            s->disk_bps = (float)bps;
-        if (value(c_disk_idle, &idle)) {
-            double act = 100.0 - (idle > 100.0 ? 100.0 : idle);
-            s->disk_active_pct = (float)(act < 0.0 ? 0.0 : act);
-        }
-    }
     if (avail & SAMPLE_HAS_GPU)
         s->gpu_pct = gpu_util();
     if (avail & SAMPLE_HAS_VRAM)

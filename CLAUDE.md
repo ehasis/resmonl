@@ -19,7 +19,7 @@ Monitor de recursos ultraleve para Windows: uma janela compacta com 5 gráficos 
 - Para inspecionar a janela: `PrintWindow(hwnd, dc, 2)` via PowerShell/Add-Type (o `SetForegroundWindow` + `CopyFromScreen` captura a janela errada).
 - Para testar a UI: `mouse_event`/`keybd_event`/`SetCursorPos` via Add-Type. Menus popup não aparecem no `PrintWindow`: use `CopyFromScreen` com a janela em `TopMost=1`. Durante testes, o `build\rexmon.ini` é sobrescrito: apague-o no fim.
 - PDH: use sempre `PdhAddEnglishCounterW`, porque os nomes de contadores são localizados (pt-BR). O PDH custa ≈ 9 MB e cerca de 2 s no init, de forma fixa (medido); foi aceito para manter o código simples.
-- `UsePdh=0` no `.ini` (ou o item de menu "Disco e GPU (PDH)") desliga o PDH. A `pdh.dll` continua importada estaticamente (é barata); o custo está no catálogo, carregado no primeiro `PdhAdd*Counter`.
+- O PDH só é usado para GPU/VRAM; o disco vem de `IOCTL_DISK_PERFORMANCE` (`disk.c`), sempre ativo. `UsePdh=0` no `.ini` (ou o item de menu "GPU (PDH)") desliga o PDH. A `pdh.dll` continua importada estaticamente (é barata); o custo está no catálogo, carregado no primeiro `PdhAdd*Counter`.
 - Mantenha as coisas simples: entre otimização complexa e subir a meta, o usuário prefere subir a meta.
 - Escopo v1 = só totais agregados + configurações básicas. Itens do backlog (bandeja, alertas, CSV, métricas por processo...) **não** entram sem decisão explícita do usuário.
 
@@ -28,6 +28,7 @@ Monitor de recursos ultraleve para Windows: uma janela compacta com 5 gráficos 
 - `build.bat [release|debug]` gera `build\rexmon.exe`. Pelo PowerShell, chame com o caminho absoluto: `cmd /c C:\IA\rexmon\build.bat`.
 - `build.bat probe` gera `build\rexmon-probe.exe [amostras] [intervalo_ms]`, uma ferramenta de console que imprime as amostras, o custo por coletor e os private bytes.
 - `_WIN32_WINNT=0x0A00`, `UNICODE` e `WIN32_LEAN_AND_MEAN` são definidos no `build.bat`, não nos fontes.
+- `rexmon-probe [n] [ms] [nopdh]` também lista os `PhysicalDrive` e diz quais entram no total de disco.
 - iphlpapi no MinGW: inclua `<winsock2.h>` e `<ws2ipdef.h>` **antes** de `<iphlpapi.h>`; sem isso, `MIB_IF_ROW2`/`GetIfTable2` não aparecem.
 - Para conferir as dependências: `llvm-objdump -p build\rexmon.exe | Select-String "DLL Name"`. Só podem aparecer DLLs do sistema e `api-ms-win-crt-*`.
 - Depois de cada build relevante, meça o tamanho do `.exe` e anote no `status.md` se ele mudar significativamente.

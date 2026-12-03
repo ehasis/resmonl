@@ -2,7 +2,7 @@
  * UNICODE, WIN32_LEAN_AND_MEAN e _WIN32_WINNT vêm do build.bat.
  *
  * Fluxo: timer → collect_sample → rings → InvalidateRect → WM_PAINT (backbuffer).
- * O PDH demora cerca de 2 s para iniciar: roda numa thread de init que termina
+ * O PDH (só GPU/VRAM) demora cerca de 2 s para iniciar: roda numa thread de init que termina
  * sozinha e avisa a janela com WM_APP_PDH_READY. Todo o resto roda na thread da UI.
  * Configurações: rexmon.ini (config.c), alteradas pelo menu do botão direito. */
 #include <windows.h>
@@ -82,7 +82,6 @@ static void pdh_stop(void)
         model.avail = 0;
     }
     /* Se a thread de init ainda roda, WM_APP_PDH_READY fecha a query ao chegar. */
-    memset(&model.disk, 0, sizeof model.disk);
     memset(&model.gpu, 0, sizeof model.gpu);
 }
 
@@ -188,7 +187,7 @@ static void show_menu(HWND hwnd, int x, int y)
     AppendMenuW(m, MF_STRING | (cfg.topmost ? MF_CHECKED : 0), IDM_TOPMOST, L"Sempre no topo");
     AppendMenuW(m, MF_STRING | (cfg.borderless ? MF_CHECKED : 0), IDM_BORDERLESS, L"Sem bordas");
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
-    AppendMenuW(m, MF_STRING | (cfg.use_pdh ? MF_CHECKED : 0), IDM_PDH, L"Disco e GPU (PDH)");
+    AppendMenuW(m, MF_STRING | (cfg.use_pdh ? MF_CHECKED : 0), IDM_PDH, L"GPU (PDH)");
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     AppendMenuW(m, MF_STRING, IDM_EXIT, L"Sair");
 
@@ -234,10 +233,9 @@ static void on_tick(HWND hwnd)
     ring_push(&model.mem, s.mem_pct);
     ring_push(&model.rx, s.net_rx_bps);
     ring_push(&model.tx, s.net_tx_bps);
-    if (model.pdh_ready) {
-        ring_push(&model.disk, s.disk_bps);
+    ring_push(&model.disk, s.disk_bps);
+    if (model.pdh_ready)
         ring_push(&model.gpu, s.gpu_pct);
-    }
     /* Minimizada: continua coletando, mas não pinta. */
     if (!IsIconic(hwnd))
         InvalidateRect(hwnd, NULL, FALSE);
@@ -389,6 +387,7 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     case WM_DESTROY:
         save_pos(hwnd);
         KillTimer(hwnd, TIMER_ID);
+        collect_shutdown();
         if (model.pdh_ready)  /* se a thread de init ainda roda, o SO limpa na saída */
             pdh_shutdown();
         back_free();

@@ -213,11 +213,8 @@ void render_paint(HDC dc, const RECT *rc, const Model *m)
 
     /* Disco */
     NEXT();
-    if (m->pdh_off) {
-        draw_panel(dc, p, L"Disco", C_DISK, L"desativado", NULL, 0, NULL, 0, 1.0f);
-    } else if (!m->pdh_ready) {
-        draw_panel(dc, p, L"Disco", C_DISK, L"…", NULL, 0, NULL, 0, 1.0f);
-    } else if (!(m->avail & SAMPLE_HAS_DISK)) {
+    /* Disco via IOCTL (disk.c): não depende do PDH. */
+    if (!(s->flags & SAMPLE_HAS_DISK)) {
         draw_panel(dc, p, L"Disco", C_DISK, L"n/d", NULL, 0, NULL, 0, 1.0f);
     } else {
         fmt_rate(s->disk_bps, a, 24);
