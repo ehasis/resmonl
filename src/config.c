@@ -1,0 +1,108 @@
+#include <windows.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include "config.h"
+
+#define SECTION L"rexmon"
+
+static wchar_t ini_path[MAX_PATH];
+
+/* "<pasta do exe>\rexmon.ini" */
+static int exe_ini(wchar_t *out)
+{
+    DWORD n = GetModuleFileNameW(NULL, out, MAX_PATH);
+    if (n == 0 || n >= MAX_PATH)
+        return 0;
+    wchar_t *slash = wcsrchr(out, L'\\');
+    if (!slash || (size_t)(slash - out) + 12 >= MAX_PATH)
+        return 0;
+    wcscpy(slash + 1, L"rexmon.ini");
+    return 1;
+}
+
+/* "%APPDATA%\rexmon\rexmon.ini" (cria a pasta se create != 0) */
+static int appdata_ini(wchar_t *out, int create)
+{
+    DWORD n = GetEnvironmentVariableW(L"APPDATA", out, MAX_PATH);
+    if (n == 0 || n + 20 >= MAX_PATH)
+        return 0;
+    wcscat(out, L"\\rexmon");
+    if (create)
+        CreateDirectoryW(out, NULL);
+    wcscat(out, L"\\rexmon.ini");
+    return 1;
+}
+
+static int file_exists(const wchar_t *p)
+{
+    DWORD a = GetFileAttributesW(p);
+    return a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY);
+}
+
+/* Lê um inteiro aceitando negativos (GetPrivateProfileIntW devolve 0 para eles). */
+static int read_int(const wchar_t *key, int def, int *found)
+{
+    wchar_t buf[32];
+    GetPrivateProfileStringW(SECTION, key, L"", buf, 32, ini_path);
+    if (!buf[0])
+        return def;
+    if (found)
+        (*found)++;
+    return _wtoi(buf);
+}
+
+static int write_int(const wchar_t *key, int v)
+{
+    wchar_t buf[32];
+    _snwprintf(buf, 32, L"%d", v);
+    buf[31] = 0;
+    return WritePrivateProfileStringW(SECTION, key, buf, ini_path);
+}
+
+void config_load(Config *c)
+{
+    wchar_t alt[MAX_PATH];
+    if (!exe_ini(ini_path))
+        ini_path[0] = 0;
+    /* Usa o .ini do %APPDATA% só se não houver um ao lado do exe. */
+    if ((!ini_path[0] || !file_exists(ini_path)) && appdata_ini(alt, 0) && file_exists(alt))
+        wcscpy(ini_path, alt);
+
+    c->interval_ms = read_int(L"Interval", 1000, NULL);
+    if (c->interval_ms != 500 && c->interval_ms != 1000 &&
+        c->interval_ms != 2000 && c->interval_ms != 5000)
+        c->interval_ms = 1000;
+
+    c->topmost    = read_int(L"TopMost", 0, NULL) != 0;
+    c->borderless = read_int(L"Borderless", 0, NULL) != 0;
+    c->opacity    = read_int(L"Opacity", 100, NULL);
+    if (c->opacity < 40)  c->opacity = 40;
+    if (c->opacity > 100) c->opacity = 100;
+
+    int found = 0;
+    c->x = read_int(L"X", 0, &found);
+    c->y = read_int(L"Y", 0, &found);
+    c->w = read_int(L"W", 0, &found);
+    c->h = read_int(L"H", 0, &found);
+    c->has_pos = found == 4 && c->w > 0 && c->h > 0;
+}
+
+static int write_all(const Config *c)
+{
+    return write_int(L"Interval", c->interval_ms) &&
+           write_int(L"TopMost", c->topmost) &&
+           write_int(L"Opacity", c->opacity) &&
+           write_int(L"Borderless", c->borderless) &&
+           (!c->has_pos ||
+            (write_int(L"X", c->x) && write_int(L"Y", c->y) &&
+             write_int(L"W", c->w) && write_int(L"H", c->h)));
+}
+
+void config_save(const Config *c)
+{
+    if (ini_path[0] && write_all(c))
+        return;
+    /* Pasta do exe sem permissão de escrita: passa a usar o %APPDATA%. */
+    if (appdata_ini(ini_path, 1))
+        write_all(c);
+}

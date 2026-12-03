@@ -121,19 +121,23 @@ exmon-probe.exe [amostras] [intervalo_ms]` (em vez de um modo `--console`: o app
 **Medido (Fase 2, app real, 100 % DPI):** `.exe` de 39 KB; private bytes de 11,6 MB; working set de 23,0 MB (+11,3 MB); CPU de ≈ 0,21 % visível e ≈ 0,16 % minimizado (pintura ≈ 0,5 ms/tick). A resolução do `TotalProcessorTime` é de 15,6 ms; a medição longa fica para a Fase 4.
 
 ### Fase 3: Configurações básicas (≈ 1 dia)
-- [ ] `rexmon.ini` ao lado do `.exe`, com fallback para `%APPDATA%\rexmon\rexmon.ini` se a pasta for somente leitura
-- [ ] Chaves: `Interval` (500/1000/2000/5000 ms), `TopMost` (0/1), `Opacity` (40–100 %), `X`, `Y`, `W`, `H`, `Borderless` (0/1)
-- [ ] Menu de contexto (botão direito) para alterar tudo, sem diálogo nem resource editor:
+- [x] `rexmon.ini` ao lado do `.exe`, com fallback para `%APPDATA%\rexmon\rexmon.ini` se a pasta for somente leitura
+- [x] Chaves: `Interval` (500/1000/2000/5000 ms), `TopMost` (0/1), `Opacity` (40–100 %), `X`, `Y`, `W`, `H`, `Borderless` (0/1)
+- [x] Menu de contexto (botão direito) para alterar tudo, sem diálogo nem resource editor:
   - Intervalo ▸ 0,5 s / 1 s / 2 s / 5 s
   - ✓ Sempre no topo
   - Transparência ▸ 100 / 90 / 80 / 70 / 60 %
   - ✓ Sem bordas
   - Sair
-- [ ] Transparência via `WS_EX_LAYERED` + `SetLayeredWindowAttributes`
-- [ ] Salvar a posição e o tamanho em `WM_EXITSIZEMOVE` e ao sair, não a cada movimento
-- [ ] Validar a posição ao iniciar (`MonitorFromRect`), caso o monitor tenha sido desconectado
+- [x] Transparência via `WS_EX_LAYERED` + `SetLayeredWindowAttributes` (o `WS_EX_LAYERED` é removido em 100 %)
+- [x] Sem bordas: `WS_POPUP`; as beiradas (6 px lógicos) redimensionam e o resto arrasta
+- [x] Botão direito: como a área cliente responde `HTCAPTION`, o clique chega como `WM_NCRBUTTONUP` e é tratado ali; na barra de título real, continua abrindo o menu de sistema
+- [x] Salvar a posição e o tamanho em `WM_EXITSIZEMOVE` e ao sair, não a cada movimento
+- [x] Validar a posição ao iniciar (`MonitorFromRect`), caso o monitor tenha sido desconectado
 
 **Entregável:** as preferências persistem entre execuções.
+
+**Testado (Fase 3):** `.ini` criado ao fechar; opções lidas do `.ini` (estilo/topmost/layered conferidos via `GetWindowLongPtr`); clique direito físico → menu → alternância de "Sem bordas"; arraste salva X/Y; posição fora de qualquer monitor → padrão; pasta somente leitura → `%APPDATA%exmonexmon.ini`. `.exe` com 44 KB.
 
 ### Fase 4: Endurecimento e otimização (≈ 1,5 dia)
 - [ ] Teste de 24 h: handles, objetos GDI e working set estáveis

@@ -17,6 +17,7 @@ Monitor de recursos ultraleve para Windows: uma janela compacta com 5 gráficos 
 - C (ou C++ "C-like": sem exceções, sem RTTI, sem STL).
 - Uma thread de UI (mais a thread de init do PDH, que termina sozinha); zero alocação dinâmica após a inicialização (exceção: o buffer de arrays do PDH, que só cresce); objetos GDI criados uma vez (recriados só quando o DPI muda).
 - Para inspecionar a janela: `PrintWindow(hwnd, dc, 2)` via PowerShell/Add-Type (o `SetForegroundWindow` + `CopyFromScreen` captura a janela errada).
+- Para testar a UI: `mouse_event`/`keybd_event`/`SetCursorPos` via Add-Type. Menus popup não aparecem no `PrintWindow`: use `CopyFromScreen` com a janela em `TopMost=1`. Durante testes, o `buildexmon.ini` é sobrescrito: apague-o no fim.
 - PDH: use sempre `PdhAddEnglishCounterW`, porque os nomes de contadores são localizados (pt-BR). O PDH custa ≈ 9 MB e cerca de 2 s no init, de forma fixa (medido); foi aceito para manter o código simples.
 - Mantenha as coisas simples: entre otimização complexa e subir a meta, o usuário prefere subir a meta.
 - Escopo v1 = só totais agregados + configurações básicas. Itens do backlog (bandeja, alertas, CSV, métricas por processo...) **não** entram sem decisão explícita do usuário.

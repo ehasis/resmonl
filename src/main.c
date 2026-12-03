@@ -3,9 +3,11 @@
  *
  * Fluxo: timer → collect_sample → rings → InvalidateRect → WM_PAINT (backbuffer).
  * O PDH demora cerca de 2 s para iniciar: roda numa thread de init que termina
- * sozinha e avisa a janela com WM_APP_PDH_READY. Todo o resto roda na thread da UI. */
+ * sozinha e avisa a janela com WM_APP_PDH_READY. Todo o resto roda na thread da UI.
+ * Configurações: rexmon.ini (config.c), alteradas pelo menu do botão direito. */
 #include <windows.h>
 #include "collect/collect.h"
+#include "config.h"
 #include "render.h"
 
 #define APP_CLASS L"rexmon"
@@ -15,12 +17,29 @@
 #define DEF_H 330
 #define MIN_W 160
 #define MIN_H 220
+#define GRIP  6          /* borda de redimensionamento no modo sem bordas (px lógicos) */
 
-#define TIMER_ID    1
-#define INTERVAL_MS 1000 /* configurável na Fase 3 */
-
+#define TIMER_ID 1
 #define WM_APP_PDH_READY (WM_APP + 1)
 
+#define STYLE_FRAMED     WS_OVERLAPPEDWINDOW
+/* WS_MAXIMIZEBOX: sem ele, o duplo clique em HTCAPTION não maximiza/restaura. */
+#define STYLE_BORDERLESS (WS_POPUP | WS_MINIMIZEBOX | WS_MAXIMIZEBOX)
+
+/* Itens do menu de contexto. */
+enum {
+    IDM_INTERVAL = 100,  /* + índice em INTERVALS */
+    IDM_OPACITY  = 200,  /* + índice em OPACITIES */
+    IDM_TOPMOST  = 300,
+    IDM_BORDERLESS,
+    IDM_EXIT,
+};
+static const int INTERVALS[] = { 500, 1000, 2000, 5000 };
+static const wchar_t *INTERVAL_TXT[] = { L"0,5 s", L"1 s", L"2 s", L"5 s" };
+static const int OPACITIES[] = { 100, 90, 80, 70, 60 };
+#define COUNT(a) ((int)(sizeof(a) / sizeof((a)[0])))
+
+static Config  cfg;
 static Model   model;
 static HDC     back_dc;
 static HBITMAP back_bmp, back_old;
@@ -32,6 +51,8 @@ static DWORD WINAPI pdh_thread(LPVOID param)
     PostMessageW((HWND)param, WM_APP_PDH_READY, (WPARAM)avail, 0);
     return 0;
 }
+
+/* ---------- backbuffer ---------- */
 
 static void back_free(void)
 {
@@ -56,6 +77,111 @@ static void back_ensure(HDC dc, int w, int h)
     back_h = h;
 }
 
+/* ---------- aplicação das configurações ---------- */
+
+static void apply_timer(HWND hwnd)
+{
+    /* Tolerância de 10 % deixa o Windows agrupar wakeups. Mesmo ID = substitui. */
+    SetCoalescableTimer(hwnd, TIMER_ID, (UINT)cfg.interval_ms, NULL, (ULONG)cfg.interval_ms / 10);
+}
+
+static void apply_topmost(HWND hwnd)
+{
+    SetWindowPos(hwnd, cfg.topmost ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0,
+                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+}
+
+static void apply_opacity(HWND hwnd)
+{
+    LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+    if (cfg.opacity >= 100) {
+        /* Opaca: tira o WS_EX_LAYERED (evita o custo de composição extra). */
+        SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex & ~WS_EX_LAYERED);
+    } else {
+        SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED);
+        SetLayeredWindowAttributes(hwnd, 0, (BYTE)(cfg.opacity * 255 / 100), LWA_ALPHA);
+    }
+}
+
+static void apply_borderless(HWND hwnd)
+{
+    LONG_PTR st = GetWindowLongPtrW(hwnd, GWL_STYLE) & ~(LONG_PTR)(STYLE_FRAMED | STYLE_BORDERLESS);
+    st |= cfg.borderless ? STYLE_BORDERLESS : STYLE_FRAMED;
+    SetWindowLongPtrW(hwnd, GWL_STYLE, st);
+    SetWindowPos(hwnd, NULL, 0, 0, 0, 0,
+                 SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
+/* Guarda o retângulo atual (só no estado normal: minimizada/maximizada não conta). */
+static void save_pos(HWND hwnd)
+{
+    RECT r;
+    if (IsIconic(hwnd) || IsZoomed(hwnd) || !GetWindowRect(hwnd, &r))
+        return;
+    cfg.x = r.left;
+    cfg.y = r.top;
+    cfg.w = r.right - r.left;
+    cfg.h = r.bottom - r.top;
+    cfg.has_pos = 1;
+    config_save(&cfg);
+}
+
+/* ---------- menu de contexto ---------- */
+
+static void show_menu(HWND hwnd, int x, int y)
+{
+    HMENU m = CreatePopupMenu(), mi = CreatePopupMenu(), mo = CreatePopupMenu();
+    wchar_t txt[16];
+
+    int cur_i = 0, cur_o = 0;
+    for (int i = 0; i < COUNT(INTERVALS); i++) {
+        AppendMenuW(mi, MF_STRING, IDM_INTERVAL + i, INTERVAL_TXT[i]);
+        if (INTERVALS[i] == cfg.interval_ms) cur_i = i;
+    }
+    for (int i = 0; i < COUNT(OPACITIES); i++) {
+        wsprintfW(txt, L"%d %%", OPACITIES[i]);
+        AppendMenuW(mo, MF_STRING, IDM_OPACITY + i, txt);
+        if (OPACITIES[i] == cfg.opacity) cur_o = i;
+    }
+    CheckMenuRadioItem(mi, IDM_INTERVAL, IDM_INTERVAL + COUNT(INTERVALS) - 1,
+                       IDM_INTERVAL + cur_i, MF_BYCOMMAND);
+    if (OPACITIES[cur_o] == cfg.opacity)  /* valor editado à mão no .ini fica sem marca */
+        CheckMenuRadioItem(mo, IDM_OPACITY, IDM_OPACITY + COUNT(OPACITIES) - 1,
+                           IDM_OPACITY + cur_o, MF_BYCOMMAND);
+
+    AppendMenuW(m, MF_POPUP, (UINT_PTR)mi, L"Intervalo");
+    AppendMenuW(m, MF_POPUP, (UINT_PTR)mo, L"Transparência");
+    AppendMenuW(m, MF_STRING | (cfg.topmost ? MF_CHECKED : 0), IDM_TOPMOST, L"Sempre no topo");
+    AppendMenuW(m, MF_STRING | (cfg.borderless ? MF_CHECKED : 0), IDM_BORDERLESS, L"Sem bordas");
+    AppendMenuW(m, MF_SEPARATOR, 0, NULL);
+    AppendMenuW(m, MF_STRING, IDM_EXIT, L"Sair");
+
+    int cmd = (int)TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON, x, y, 0, hwnd, NULL);
+    DestroyMenu(m);  /* destrói os submenus junto */
+
+    if (cmd >= IDM_INTERVAL && cmd < IDM_INTERVAL + COUNT(INTERVALS)) {
+        cfg.interval_ms = INTERVALS[cmd - IDM_INTERVAL];
+        apply_timer(hwnd);
+    } else if (cmd >= IDM_OPACITY && cmd < IDM_OPACITY + COUNT(OPACITIES)) {
+        cfg.opacity = OPACITIES[cmd - IDM_OPACITY];
+        apply_opacity(hwnd);
+    } else if (cmd == IDM_TOPMOST) {
+        cfg.topmost = !cfg.topmost;
+        apply_topmost(hwnd);
+    } else if (cmd == IDM_BORDERLESS) {
+        cfg.borderless = !cfg.borderless;
+        apply_borderless(hwnd);
+    } else if (cmd == IDM_EXIT) {
+        DestroyWindow(hwnd);
+        return;
+    } else {
+        return;  /* menu cancelado */
+    }
+    config_save(&cfg);
+}
+
+/* ---------- coleta ---------- */
+
 static void on_tick(HWND hwnd)
 {
     Sample s;
@@ -74,6 +200,34 @@ static void on_tick(HWND hwnd)
         InvalidateRect(hwnd, NULL, FALSE);
 }
 
+static int in_client(HWND hwnd, POINT screen_pt)
+{
+    RECT rc;
+    ScreenToClient(hwnd, &screen_pt);
+    GetClientRect(hwnd, &rc);
+    return PtInRect(&rc, screen_pt);
+}
+
+/* Sem bordas: as bordas da área cliente redimensionam; o resto arrasta. */
+static LRESULT hit_test(HWND hwnd, LPARAM lp)
+{
+    POINT pt = { (short)LOWORD(lp), (short)HIWORD(lp) };
+    RECT r;
+    GetWindowRect(hwnd, &r);
+    int g = MulDiv(GRIP, (int)GetDpiForWindow(hwnd), 96);
+    int left = pt.x < r.left + g, right = pt.x >= r.right - g;
+    int top = pt.y < r.top + g, bottom = pt.y >= r.bottom - g;
+    if (top && left)     return HTTOPLEFT;
+    if (top && right)    return HTTOPRIGHT;
+    if (bottom && left)  return HTBOTTOMLEFT;
+    if (bottom && right) return HTBOTTOMRIGHT;
+    if (left)   return HTLEFT;
+    if (right)  return HTRIGHT;
+    if (top)    return HTTOP;
+    if (bottom) return HTBOTTOM;
+    return HTCAPTION;
+}
+
 static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
     switch (msg) {
@@ -84,8 +238,8 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
                                 STACK_SIZE_PARAM_IS_A_RESERVATION, NULL);
         if (t)
             CloseHandle(t);
-        /* Tolerância de 10 % deixa o Windows agrupar wakeups. */
-        SetCoalescableTimer(hwnd, TIMER_ID, INTERVAL_MS, NULL, INTERVAL_MS / 10);
+        apply_opacity(hwnd);
+        apply_timer(hwnd);
         on_tick(hwnd);
         return 0;
     }
@@ -117,16 +271,61 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     }
 
     case WM_NCHITTEST: {
-        /* Arrastar a janela clicando em qualquer ponto da área cliente. */
         LRESULT r = DefWindowProcW(hwnd, msg, wp, lp);
-        return r == HTCLIENT ? HTCAPTION : r;
+        if (r != HTCLIENT)
+            return r;
+        /* Arrastar clicando em qualquer ponto; sem bordas, as beiradas redimensionam. */
+        return cfg.borderless && !IsZoomed(hwnd) ? hit_test(hwnd, lp) : HTCAPTION;
     }
+
+    /* Como a área cliente responde HTCAPTION, o botão direito chega como clique
+     * não-cliente (WM_NCRBUTTON*). Na área cliente: menu próprio; na barra de
+     * título real: segue para o DefWindowProc (menu de sistema). */
+    case WM_NCRBUTTONDOWN:
+    case WM_NCRBUTTONUP: {
+        POINT pt = { (short)LOWORD(lp), (short)HIWORD(lp) };
+        if (!in_client(hwnd, pt))
+            break;
+        if (msg == WM_NCRBUTTONUP)
+            show_menu(hwnd, pt.x, pt.y);
+        return 0;
+    }
+
+    case WM_CONTEXTMENU: {
+        POINT pt = { (short)LOWORD(lp), (short)HIWORD(lp) };
+        if (lp == -1) {  /* teclado (Shift+F10 / tecla de menu) */
+            RECT r;
+            GetWindowRect(hwnd, &r);
+            pt.x = r.left + 8;
+            pt.y = r.top + 8;
+        } else if (!in_client(hwnd, pt)) {
+            break;  /* DefWindowProc mostra o menu de sistema */
+        }
+        show_menu(hwnd, pt.x, pt.y);
+        return 0;
+    }
+
+    case WM_EXITSIZEMOVE:
+        save_pos(hwnd);
+        return 0;
 
     case WM_GETMINMAXINFO: {
         MINMAXINFO *mm = (MINMAXINFO *)lp;
         UINT dpi = GetDpiForWindow(hwnd);
         mm->ptMinTrackSize.x = MulDiv(MIN_W, (int)dpi, 96);
         mm->ptMinTrackSize.y = MulDiv(MIN_H, (int)dpi, 96);
+        if (cfg.borderless) {
+            /* Sem bordas, maximizar cobriria o monitor inteiro (inclusive a barra
+             * de tarefas): limita à área de trabalho do monitor atual. */
+            MONITORINFO mi;
+            mi.cbSize = sizeof mi;
+            if (GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &mi)) {
+                mm->ptMaxPosition.x = mi.rcWork.left - mi.rcMonitor.left;
+                mm->ptMaxPosition.y = mi.rcWork.top - mi.rcMonitor.top;
+                mm->ptMaxSize.x = mi.rcWork.right - mi.rcWork.left;
+                mm->ptMaxSize.y = mi.rcWork.bottom - mi.rcWork.top;
+            }
+        }
         return 0;
     }
 
@@ -140,6 +339,7 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     }
 
     case WM_DESTROY:
+        save_pos(hwnd);
         KillTimer(hwnd, TIMER_ID);
         if (model.pdh_ready)  /* se a thread de init ainda roda, o SO limpa na saída */
             collect_shutdown();
@@ -156,6 +356,8 @@ int WINAPI wWinMain(HINSTANCE hinst, HINSTANCE hprev, PWSTR cmdline, int show)
     (void)hprev;
     (void)cmdline;
 
+    config_load(&cfg);
+
     WNDCLASSEXW wc = {0};
     wc.cbSize        = sizeof wc;
     wc.lpfnWndProc   = wnd_proc;
@@ -167,14 +369,23 @@ int WINAPI wWinMain(HINSTANCE hinst, HINSTANCE hprev, PWSTR cmdline, int show)
     if (!RegisterClassExW(&wc))
         return 1;
 
-    /* Escala o tamanho padrão para o DPI do sistema (ajustado depois via WM_DPICHANGED). */
-    UINT dpi = GetDpiForSystem();
-    int w = MulDiv(DEF_W, (int)dpi, 96);
-    int h = MulDiv(DEF_H, (int)dpi, 96);
+    /* Posição salva, desde que ainda caia num monitor conectado. */
+    int x = CW_USEDEFAULT, y = CW_USEDEFAULT, w, h;
+    RECT saved = { cfg.x, cfg.y, cfg.x + cfg.w, cfg.y + cfg.h };
+    if (cfg.has_pos && MonitorFromRect(&saved, MONITOR_DEFAULTTONULL)) {
+        x = cfg.x;
+        y = cfg.y;
+        w = cfg.w;
+        h = cfg.h;
+    } else {
+        UINT dpi = GetDpiForSystem();
+        w = MulDiv(DEF_W, (int)dpi, 96);
+        h = MulDiv(DEF_H, (int)dpi, 96);
+    }
 
-    HWND hwnd = CreateWindowExW(0, APP_CLASS, APP_TITLE, WS_OVERLAPPEDWINDOW,
-                                CW_USEDEFAULT, CW_USEDEFAULT, w, h,
-                                NULL, NULL, hinst, NULL);
+    HWND hwnd = CreateWindowExW(cfg.topmost ? WS_EX_TOPMOST : 0, APP_CLASS, APP_TITLE,
+                                cfg.borderless ? STYLE_BORDERLESS : STYLE_FRAMED,
+                                x, y, w, h, NULL, NULL, hinst, NULL);
     if (!hwnd)
         return 1;
 
