@@ -9,6 +9,12 @@ typedef struct {
     int opacity;      /* 40..100 (%) */
     int borderless;   /* 0/1 */
     int use_pdh;      /* 0/1: 0 = não carrega o PDH (a GPU fica sem valor, economiza ≈ 9 MB) */
+    /* Alerta do painel de memória, em % (1..100): atenção = borda amarela,
+     * crítico = borda e valor em vermelho. O nível só cai quando o valor recua
+     * mem_hyst pontos abaixo da linha (evita piscar). */
+    int commit_warn, commit_crit;  /* commit / limite de commit: 80 / 90 */
+    int ram_warn, ram_crit;        /* RAM física em uso: 90 / 95 */
+    int mem_hyst;                  /* 0..20, padrão 5 */
     int has_pos;      /* 1 se x/y/w/h vieram do .ini */
     int x, y, w, h;   /* retângulo da janela, em pixels físicos */
 } Config;

@@ -11,8 +11,9 @@ Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráfi
 | 3 | Stack | **C/C++ Win32 puro**: GDI, sem frameworks |
 | 4 | Granularidade | **Só totais agregados**, uma série por recurso |
 | 5 | Extras | **Configurações básicas**: intervalo, sempre no topo, transparência e posição, persistidos em `.ini` |
+| 6 | Alerta de memória | **Commit no painel de memória + borda de alerta** (decisão do usuário, 2026-12-03): mostra `commit usado / limite`; borda amarela em atenção e vermelha em crítico, com o trecho que disparou em vermelho. Limites no `.ini`. A taxa de leitura do pagefile (hard faults/s) fica no backlog |
 
-**Fora do escopo da v1:** ícone na bandeja, alertas, log CSV, escolha de disco/NIC, métricas por núcleo, por dispositivo ou por processo, Linux e macOS (ver o [Backlog](#8-backlog-pós-v1)).
+**Fora do escopo da v1:** ícone na bandeja, alertas (exceto o de memória, decisão 6), log CSV, escolha de disco/NIC, métricas por núcleo, por dispositivo ou por processo, Linux e macOS (ver o [Backlog](#8-backlog-pós-v1)).
 
 ## 2. Metas de leveza (critérios de aceite)
 
@@ -70,7 +71,7 @@ Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráfi
 | Recurso | Fonte | Valor exibido | Observações |
 |---|---|---|---|
 | CPU | `GetSystemTimes` (delta idle/kernel/user) | % total | kernel inclui idle, então é preciso descontar |
-| Memória | `GlobalMemoryStatusEx` | % em uso + GB usados/total | `dwMemoryLoad` ou cálculo com `ullAvailPhys` |
+| Memória | `GlobalMemoryStatusEx` | % em uso + GB usados/total + commit usado/limite | `ullAvailPhys`; commit = `ullTotalPageFile` − `ullAvailPageFile` (o `ullTotalPageFile` é o limite de commit) |
 | Disco | `IOCTL_DISK_PERFORMANCE` em cada `\\.\PhysicalDriveN` (aberto com acesso 0, sem admin) | MB/s (soma, gráfico) + % ativo (média de 1 − Δidle/Δquery) | só discos internos: barramento SATA/ATA/NVMe/SAS/SCSI/RAID/UFS/SCM e não removível (fora USB/SD/1394, iSCSI/Fibre, VHD/Spaces/Virtual). Validado contra o PDH: valores idênticos, ≈ 9 µs por amostra |
 | Rede | `GetIfTable2`, soma de `InOctets`/`OutOctets` | ↓/↑ em KB/s ou MB/s | por padrão, filtra só `HardwareInterface && OperStatus == Up` para não contar a mesma coisa duas vezes via VPN/Hyper-V/loopback |
 | GPU | PDH `\GPU Engine(*)\Utilization Percentage` | % (como o Task Manager) | somar por `engtype_*` e pegar o **máximo** entre os tipos de engine |
@@ -139,6 +140,11 @@ exmon-probe.exe [amostras] [intervalo_ms]` (em vez de um modo `--console`: o app
 - [x] Botão direito: como a área cliente responde `HTCAPTION`, o clique chega como `WM_NCRBUTTONUP` e é tratado ali; na barra de título real, continua abrindo o menu de sistema
 - [x] Salvar a posição e o tamanho em `WM_EXITSIZEMOVE` e ao sair, não a cada movimento
 - [x] Validar a posição ao iniciar (`MonitorFromRect`), caso o monitor tenha sido desconectado
+
+- [x] Alerta de memória (pior dos dois sinais, com histerese de `MemHysteresis` = 5 pontos para não piscar):
+  - commit / limite: atenção ≥ `CommitWarn` (80 %), crítico ≥ `CommitCrit` (90 %): risco de faltar memória
+  - RAM física em uso: atenção ≥ `RamWarn` (90 %), crítico ≥ `RamCrit` (95 %): risco de lentidão por paginação
+  - Valores fora de 1–100 voltam ao padrão; atenção > crítico vira crítico. Em janela estreita, o trecho do commit é omitido
 
 **Entregável:** as preferências persistem entre execuções.
 
@@ -209,7 +215,8 @@ rexmon/
 Itens levantados na entrevista e deixados de fora conscientemente:
 
 - Ícone na bandeja com mini-gráfico e minimizar para a bandeja
-- Alertas por limiar (mudança de cor ou piscar)
+- Alertas por limiar (mudança de cor ou piscar) nos outros recursos; o de memória já existe (decisão 6)
+- Leituras do pagefile por segundo (hard faults/s, `\Memory\Pages Input/sec`): o sinal direto de paginação atrapalhando. Barato com o PDH ligado (o catálogo já está carregado); sem o PDH, via `NtQuerySystemInformation(SystemPerformanceInformation)` (semi-documentada)
 - Log em CSV com rotação
 - Escolher quais discos e NICs entram no total
 - Métricas por núcleo, por disco, por interface e por GPU

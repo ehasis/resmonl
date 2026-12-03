@@ -59,6 +59,16 @@ static int write_int(const wchar_t *key, int v)
     return WritePrivateProfileStringW(SECTION, key, buf, ini_path);
 }
 
+/* Par de limites em % (1..100); fora da faixa volta ao padrão; atenção ≤ crítico. */
+static void read_levels(const wchar_t *kw, const wchar_t *kc, int dw, int dc, int *w, int *c)
+{
+    *w = read_int(kw, dw, NULL);
+    *c = read_int(kc, dc, NULL);
+    if (*w < 1 || *w > 100) *w = dw;
+    if (*c < 1 || *c > 100) *c = dc;
+    if (*w > *c) *w = *c;
+}
+
 void config_load(Config *c)
 {
     wchar_t alt[MAX_PATH];
@@ -80,6 +90,11 @@ void config_load(Config *c)
     if (c->opacity < 40)  c->opacity = 40;
     if (c->opacity > 100) c->opacity = 100;
 
+    read_levels(L"CommitWarn", L"CommitCrit", 80, 90, &c->commit_warn, &c->commit_crit);
+    read_levels(L"RamWarn", L"RamCrit", 90, 95, &c->ram_warn, &c->ram_crit);
+    c->mem_hyst = read_int(L"MemHysteresis", 5, NULL);
+    if (c->mem_hyst < 0 || c->mem_hyst > 20) c->mem_hyst = 5;
+
     int found = 0;
     c->x = read_int(L"X", 0, &found);
     c->y = read_int(L"Y", 0, &found);
@@ -95,6 +110,11 @@ static int write_all(const Config *c)
            write_int(L"Opacity", c->opacity) &&
            write_int(L"Borderless", c->borderless) &&
            write_int(L"UsePdh", c->use_pdh) &&
+           write_int(L"CommitWarn", c->commit_warn) &&
+           write_int(L"CommitCrit", c->commit_crit) &&
+           write_int(L"RamWarn", c->ram_warn) &&
+           write_int(L"RamCrit", c->ram_crit) &&
+           write_int(L"MemHysteresis", c->mem_hyst) &&
            (!c->has_pos ||
             (write_int(L"X", c->x) && write_int(L"Y", c->y) &&
              write_int(L"W", c->w) && write_int(L"H", c->h)));

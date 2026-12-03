@@ -225,6 +225,17 @@ static void show_menu(HWND hwnd, int x, int y)
 
 /* ---------- coleta ---------- */
 
+/* Nível de alerta com histerese: sobe ao cruzar a linha e só desce quando o
+ * valor recua hyst pontos abaixo dela. */
+static int alert_level(float v, int warn, int crit, int hyst, int prev)
+{
+    if (v >= (float)crit || (prev == 2 && v > (float)(crit - hyst)))
+        return 2;
+    if (v >= (float)warn || (prev >= 1 && v > (float)(warn - hyst)))
+        return 1;
+    return 0;
+}
+
 static void on_tick(HWND hwnd)
 {
     Sample s;
@@ -232,6 +243,12 @@ static void on_tick(HWND hwnd)
     model.last = s;
     ring_push(&model.cpu, s.cpu_pct);
     ring_push(&model.mem, s.mem_pct);
+    model.ram_level = s.mem_total ? alert_level(s.mem_pct, cfg.ram_warn, cfg.ram_crit,
+                                                cfg.mem_hyst, model.ram_level) : 0;
+    model.commit_level = s.commit_limit
+        ? alert_level((float)((double)s.commit_used * 100.0 / (double)s.commit_limit),
+                      cfg.commit_warn, cfg.commit_crit, cfg.mem_hyst, model.commit_level)
+        : 0;
     ring_push(&model.rx, s.net_rx_bps);
     ring_push(&model.tx, s.net_tx_bps);
     ring_push(&model.disk, s.disk_bps);

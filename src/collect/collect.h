@@ -17,6 +17,8 @@ typedef struct Sample {
     float    mem_pct;          /* 0..100 */
     uint64_t mem_used;         /* bytes */
     uint64_t mem_total;        /* bytes */
+    uint64_t commit_used;      /* bytes: memória comprometida (commit charge) */
+    uint64_t commit_limit;     /* bytes: limite de commit (RAM + pagefile atual) */
     float    disk_bps;         /* bytes/s (leitura + escrita, discos internos) */
     float    disk_active_pct;  /* 0..100 (média de 1 - Δidle/Δquery dos discos internos) */
     float    net_rx_bps;       /* bytes/s recebidos (interfaces físicas) */

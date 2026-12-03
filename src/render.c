@@ -19,13 +19,15 @@ static const COLORREF SERIES[C_COUNT] = {
 #define COL_GRID  RGB(0x34, 0x35, 0x3c)
 #define COL_TEXT  RGB(0xe0, 0xe0, 0xe4)
 #define COL_DIM   RGB(0x8a, 0x8b, 0x94)
+#define COL_WARN  RGB(0xf2, 0xc0, 0x3c)  /* alerta de memória: atenção (amarelo) */
+#define COL_CRIT  RGB(0xf0, 0x4a, 0x4a)  /* alerta de memória: crítico (vermelho) */
 
 #define DISK_FLOOR (1024.0f * 1024.0f)  /* escala mínima: 1 MB/s  */
 #define NET_FLOOR  (64.0f * 1024.0f)    /* escala mínima: 64 KB/s */
 
 static UINT   g_dpi = 96;
 static HFONT  font_label, font_value;
-static HPEN   pen_series[C_COUNT], pen_grid;
+static HPEN   pen_series[C_COUNT], pen_grid, pen_warn, pen_crit;
 static HBRUSH br_fill[C_COUNT], br_bg, br_panel;
 static POINT  pts[RING_N + 2];
 
@@ -51,6 +53,8 @@ void render_free(void)
     if (font_label) DeleteObject(font_label);
     if (font_value) DeleteObject(font_value);
     if (pen_grid)   DeleteObject(pen_grid);
+    if (pen_warn)   DeleteObject(pen_warn);
+    if (pen_crit)   DeleteObject(pen_crit);
     if (br_bg)      DeleteObject(br_bg);
     if (br_panel)   DeleteObject(br_panel);
     for (int i = 0; i < C_COUNT; i++) {
@@ -60,7 +64,7 @@ void render_free(void)
         br_fill[i] = NULL;
     }
     font_label = font_value = NULL;
-    pen_grid = NULL;
+    pen_grid = pen_warn = pen_crit = NULL;
     br_bg = br_panel = NULL;
 }
 
@@ -72,6 +76,8 @@ void render_init(UINT dpi)
     font_value = make_font(9, FW_NORMAL);
     int lw = S(1) < 1 ? 1 : S(1);
     pen_grid = CreatePen(PS_SOLID, 1, COL_GRID);
+    pen_warn = CreatePen(PS_SOLID, S(2), COL_WARN);
+    pen_crit = CreatePen(PS_SOLID, S(2), COL_CRIT);
     br_bg    = CreateSolidBrush(COL_BG);
     br_panel = CreateSolidBrush(COL_PANEL);
     for (int i = 0; i < C_COUNT; i++) {
@@ -155,9 +161,38 @@ static void draw_graph(HDC dc, RECT g, const Ring *fill, int c_fill,
     }
 }
 
-static void draw_panel(HDC dc, RECT p, const wchar_t *label, int c_label,
-                       const wchar_t *value, const Ring *fill, int c_fill,
-                       const Ring *line, int c_line, float scale)
+/* Valor no cabeçalho, alinhado à direita, em até dois trechos de cores
+ * diferentes (value2 pode ser NULL). Se os dois não couberem ao lado do rótulo,
+ * desenha só o primeiro, com reticências, em vermelho se algum trecho for crítico. */
+static void draw_value(HDC dc, RECT h, int label_w, const wchar_t *value, COLORREF col,
+                       const wchar_t *value2, COLORREF col2)
+{
+    const UINT F = DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX;
+    SIZE s1 = {0}, s2 = {0};
+    int n1 = lstrlenW(value), n2 = value2 ? lstrlenW(value2) : 0;
+    GetTextExtentPoint32W(dc, value, n1, &s1);
+    if (n2)
+        GetTextExtentPoint32W(dc, value2, n2, &s2);
+    if (!n2 || s1.cx + s2.cx > (h.right - h.left) - label_w - S(8)) {
+        SetTextColor(dc, col2 == COL_CRIT ? col2 : col);
+        DrawTextW(dc, value, n1, &h, DT_RIGHT | DT_END_ELLIPSIS | F);
+        return;
+    }
+    RECT r = h;
+    SetTextColor(dc, col2);
+    DrawTextW(dc, value2, n2, &r, DT_RIGHT | F);
+    r.right -= s2.cx;
+    SetTextColor(dc, col);
+    DrawTextW(dc, value, n1, &r, DT_RIGHT | F);
+}
+
+/* Painel: rótulo e valor no topo, gráfico embaixo. level > 0 desenha a borda de
+ * alerta (1 = amarelo, 2 = vermelho); value2/col1/col2 só são usados pela memória. */
+static void draw_panel_ex(HDC dc, RECT p, const wchar_t *label, int c_label,
+                          const wchar_t *value, COLORREF col1,
+                          const wchar_t *value2, COLORREF col2, int level,
+                          const Ring *fill, int c_fill,
+                          const Ring *line, int c_line, float scale)
 {
     TEXTMETRICW tm;
     SelectObject(dc, font_label);
@@ -167,11 +202,19 @@ static void draw_panel(HDC dc, RECT p, const wchar_t *label, int c_label,
 
     SetTextColor(dc, SERIES[c_label]);
     DrawTextW(dc, label, -1, &h, DT_LEFT | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX);
+    SIZE ls = {0};
+    GetTextExtentPoint32W(dc, label, lstrlenW(label), &ls);
 
     SelectObject(dc, font_value);
-    SetTextColor(dc, fill ? COL_TEXT : COL_DIM);
-    DrawTextW(dc, value, -1, &h,
-              DT_RIGHT | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
+    draw_value(dc, h, ls.cx, value, col1, value2, col2);
+
+    if (level > 0) {
+        RECT b = p;
+        InflateRect(&b, S(3), S(3));
+        SelectObject(dc, level == 2 ? pen_crit : pen_warn);
+        SelectObject(dc, GetStockObject(NULL_BRUSH));
+        Rectangle(dc, b.left, b.top, b.right, b.bottom);
+    }
 
     RECT g = p;
     g.top = h.bottom + S(2);
@@ -183,11 +226,19 @@ static void draw_panel(HDC dc, RECT p, const wchar_t *label, int c_label,
         FillRect(dc, &g, br_panel);
 }
 
+static void draw_panel(HDC dc, RECT p, const wchar_t *label, int c_label,
+                       const wchar_t *value, const Ring *fill, int c_fill,
+                       const Ring *line, int c_line, float scale)
+{
+    draw_panel_ex(dc, p, label, c_label, value, fill ? COL_TEXT : COL_DIM, NULL, 0, 0,
+                  fill, c_fill, line, c_line, scale);
+}
+
 void render_paint(HDC dc, const RECT *rc, const Model *m)
 {
     const float GB = 1024.0f * 1024.0f * 1024.0f;
     const Sample *s = &m->last;
-    wchar_t v[64], a[24], b[24];
+    wchar_t v[64], a[24], b[24], c[48];
 
     FillRect(dc, rc, br_bg);
     SetBkMode(dc, TRANSPARENT);
@@ -206,9 +257,18 @@ void render_paint(HDC dc, const RECT *rc, const Model *m)
 
     /* Memória */
     NEXT();
+    /* RAM em uso + commit (comprometida / limite); cada trecho fica vermelho
+     * no nível crítico do seu alerta, e a borda segue o pior dos dois. */
     _snwprintf(v, 64, L"%.0f%%  ·  %.1f / %.1f GB", s->mem_pct,
                s->mem_used / GB, s->mem_total / GB);
-    draw_panel(dc, p, L"Memória", C_MEM, v, &m->mem, C_MEM, NULL, 0, 100.0f);
+    if (s->commit_limit)
+        _snwprintf(c, 48, L"  ·  commit %.1f / %.1f GB", s->commit_used / GB,
+                   s->commit_limit / GB);
+    draw_panel_ex(dc, p, L"Memória", C_MEM,
+                  v, m->ram_level == 2 ? COL_CRIT : COL_TEXT,
+                  s->commit_limit ? c : NULL, m->commit_level == 2 ? COL_CRIT : COL_TEXT,
+                  m->ram_level > m->commit_level ? m->ram_level : m->commit_level,
+                  &m->mem, C_MEM, NULL, 0, 100.0f);
     ADVANCE();
 
     /* Disco */
