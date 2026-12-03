@@ -11,7 +11,7 @@ Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráfi
 | 3 | Stack | **C/C++ Win32 puro**: GDI, sem frameworks |
 | 4 | Granularidade | **Só totais agregados**, uma série por recurso |
 | 5 | Extras | **Configurações básicas**: intervalo, sempre no topo, transparência e posição, persistidos em `.ini` |
-| 6 | Alerta de memória | **Commit no painel de memória + borda de alerta** (decisão do usuário, 2026-12-03): mostra `commit usado / limite`; borda amarela em atenção e vermelha em crítico, com o trecho que disparou em vermelho. Limites no `.ini`. A taxa de leitura do pagefile (hard faults/s) fica no backlog |
+| 6 | Alerta de memória | **Commit no painel de memória + borda de alerta** (decisão do usuário, 2026-12-03): mostra `commit usado / limite` (em GB inteiros, sem a palavra "commit": `69%  ·  10 / 15 GB  ·  19 / 32 GB`); borda amarela em atenção e vermelha em crítico, com o trecho que disparou em vermelho. Limites no `.ini`. A taxa de leitura do pagefile (hard faults/s) fica no backlog |
 
 **Fora do escopo da v1:** ícone na bandeja, alertas (exceto o de memória, decisão 6), log CSV, escolha de disco/NIC, métricas por núcleo, por dispositivo ou por processo, Linux e macOS (ver o [Backlog](#8-backlog-pós-v1)).
 
@@ -107,7 +107,7 @@ exmon-probe.exe [amostras] [intervalo_ms]` (em vez de um modo `--console`: o app
 **Entregável:** valores batendo com o Task Manager (±5 %), custo total por amostra ≤ 2 ms (medido: 1,46 ms em média).
 
 ### Fase 2: Janela e gráficos (≈ 2 dias)
-- [x] Janela compacta (240×330 px lógicos), redimensionável, com mínimo de 160×220
+- [x] Janela compacta (300×420 px lógicos; era 240×330 até 2026-12-03), redimensionável, com mínimo de 160×220
 - [x] 5 painéis empilhados: rótulo + valor atual + gráfico de área/linha (120 pontos)
 - [x] Backbuffer: `CreateCompatibleBitmap` recriado só quando o tamanho muda; pintura com `Polyline`/`Polygon` + `BitBlt`
 - [x] `WM_ERASEBKGND` retornando 1 (sem flicker)
@@ -125,15 +125,16 @@ exmon-probe.exe [amostras] [intervalo_ms]` (em vez de um modo `--console`: o app
 **Medido (Fase 2, app real, 100 % DPI):** `.exe` de 39 KB; private bytes de 11,6 MB; working set de 23,0 MB (+11,3 MB); CPU de ≈ 0,21 % visível e ≈ 0,16 % minimizado (pintura ≈ 0,5 ms/tick). A resolução do `TotalProcessorTime` é de 15,6 ms; a medição longa fica para a Fase 4.
 
 ### Fase 3: Configurações básicas (≈ 1 dia)
-- [x] `rexmon.ini` ao lado do `.exe`, com fallback para `%APPDATA%\rexmon\rexmon.ini` se a pasta for somente leitura
-- [x] Chaves: `Interval` (500/1000/2000/5000 ms), `TopMost` (0/1), `Opacity` (40–100 %), `X`, `Y`, `W`, `H`, `Borderless` (0/1)
-- [x] `UsePdh` (0/1, padrão 1) + item de menu "GPU (PDH)": com 0, o PDH não é carregado e o painel da GPU mostra "desativado" (o disco continua funcionando via IOCTL). Medido: private bytes de 2,0 MB (contra 11,6 MB) e working set de 13,0 MB. Desligar pelo menu fecha a query, mas o catálogo só sai da memória ao reiniciar (pedido do usuário, 2026-12-03)
+- [x] `rexmon.ini`: se já existir um ao lado do `.exe` (mesmo vazio), ele é usado (modo portátil), com fallback para o `%APPDATA%` se a pasta for somente leitura. Senão, usa `%APPDATA%\rexmon\rexmon.ini`: o app nunca cria o `.ini` na pasta do `.exe` (pedido do usuário, 2026-12-03)
+- [x] Chaves: `Interval` (500/1000/2000/5000 ms), `TopMost` (0/1), `Opacity` (40–100 %), `X`, `Y`, `W`, `H`, `Borderless` (0/1, padrão 1)
+- [x] `UsePdh` (0/1, padrão 0 desde 2026-12-03) + item de menu "GPU (PDH)": com 0, o PDH não é carregado e o painel da GPU mostra "desativado" (o disco continua funcionando via IOCTL). Medido: private bytes de 2,0 MB (contra 11,6 MB) e working set de 13,0 MB. Desligar pelo menu fecha a query, mas o catálogo só sai da memória ao reiniciar (pedido do usuário, 2026-12-03)
 - [x] Menu de contexto (botão direito) para alterar tudo, sem diálogo nem resource editor:
   - Intervalo ▸ 0,5 s / 1 s / 2 s / 5 s
   - ✓ Sempre no topo
   - Transparência ▸ 100 / 90 / 80 / 70 / 60 %
   - ✓ Sem bordas
   - ✓ GPU (PDH)
+  - Restaurar padrões... (com confirmação): volta todas as opções, os limites do alerta e o tamanho da janela ao padrão, mantendo a posição
   - Sair
 - [x] Transparência via `WS_EX_LAYERED` + `SetLayeredWindowAttributes` (o `WS_EX_LAYERED` é removido em 100 %)
 - [x] Sem bordas: `WS_POPUP`; as beiradas (6 px lógicos) redimensionam e o resto arrasta; o duplo clique maximiza e restaura (`WS_MAXIMIZEBOX`), limitado à área de trabalho (`WM_GETMINMAXINFO`) para não cobrir a barra de tarefas

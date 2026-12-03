@@ -259,10 +259,10 @@ void render_paint(HDC dc, const RECT *rc, const Model *m)
     NEXT();
     /* RAM em uso + commit (comprometida / limite); cada trecho fica vermelho
      * no nível crítico do seu alerta, e a borda segue o pior dos dois. */
-    _snwprintf(v, 64, L"%.0f%%  ·  %.1f / %.1f GB", s->mem_pct,
+    _snwprintf(v, 64, L"%.0f%%  ·  %.0f / %.0f GB", s->mem_pct,
                s->mem_used / GB, s->mem_total / GB);
     if (s->commit_limit)
-        _snwprintf(c, 48, L"  ·  commit %.1f / %.1f GB", s->commit_used / GB,
+        _snwprintf(c, 48, L"  ·  %.0f / %.0f GB", s->commit_used / GB,
                    s->commit_limit / GB);
     draw_panel_ex(dc, p, L"Memória", C_MEM,
                   v, m->ram_level == 2 ? COL_CRIT : COL_TEXT,

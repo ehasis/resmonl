@@ -6,6 +6,7 @@
 #define SECTION L"rexmon"
 
 static wchar_t ini_path[MAX_PATH];
+static int     ini_portable;  /* 1 = ini_path é o .ini ao lado do .exe */
 
 /* "<pasta do exe>\rexmon.ini" */
 static int exe_ini(wchar_t *out)
@@ -69,31 +70,50 @@ static void read_levels(const wchar_t *kw, const wchar_t *kc, int dw, int dc, in
     if (*w > *c) *w = *c;
 }
 
+void config_defaults(Config *c)
+{
+    c->interval_ms = 1000;
+    c->topmost     = 0;
+    c->opacity     = 100;
+    c->borderless  = 1;
+    c->use_pdh     = 0;
+    c->commit_warn = 80;
+    c->commit_crit = 90;
+    c->ram_warn    = 90;
+    c->ram_crit    = 95;
+    c->mem_hyst    = 5;
+    c->has_pos     = 0;
+    c->x = c->y = c->w = c->h = 0;
+}
+
 void config_load(Config *c)
 {
-    wchar_t alt[MAX_PATH];
-    if (!exe_ini(ini_path))
-        ini_path[0] = 0;
-    /* Usa o .ini do %APPDATA% só se não houver um ao lado do exe. */
-    if ((!ini_path[0] || !file_exists(ini_path)) && appdata_ini(alt, 0) && file_exists(alt))
-        wcscpy(ini_path, alt);
+    Config d;
+    config_defaults(&d);
 
-    c->interval_ms = read_int(L"Interval", 1000, NULL);
+    /* .ini ao lado do exe só se ele já existir; senão, o do %APPDATA% (criado
+     * no primeiro config_save). */
+    ini_portable = exe_ini(ini_path) && file_exists(ini_path);
+    if (!ini_portable && !appdata_ini(ini_path, 0))
+        ini_path[0] = 0;
+
+    c->interval_ms = read_int(L"Interval", d.interval_ms, NULL);
     if (c->interval_ms != 500 && c->interval_ms != 1000 &&
         c->interval_ms != 2000 && c->interval_ms != 5000)
-        c->interval_ms = 1000;
+        c->interval_ms = d.interval_ms;
 
-    c->topmost    = read_int(L"TopMost", 0, NULL) != 0;
-    c->borderless = read_int(L"Borderless", 0, NULL) != 0;
-    c->use_pdh    = read_int(L"UsePdh", 1, NULL) != 0;
-    c->opacity    = read_int(L"Opacity", 100, NULL);
+    c->topmost    = read_int(L"TopMost", d.topmost, NULL) != 0;
+    c->borderless = read_int(L"Borderless", d.borderless, NULL) != 0;
+    c->use_pdh    = read_int(L"UsePdh", d.use_pdh, NULL) != 0;
+    c->opacity    = read_int(L"Opacity", d.opacity, NULL);
     if (c->opacity < 40)  c->opacity = 40;
     if (c->opacity > 100) c->opacity = 100;
 
-    read_levels(L"CommitWarn", L"CommitCrit", 80, 90, &c->commit_warn, &c->commit_crit);
-    read_levels(L"RamWarn", L"RamCrit", 90, 95, &c->ram_warn, &c->ram_crit);
-    c->mem_hyst = read_int(L"MemHysteresis", 5, NULL);
-    if (c->mem_hyst < 0 || c->mem_hyst > 20) c->mem_hyst = 5;
+    read_levels(L"CommitWarn", L"CommitCrit", d.commit_warn, d.commit_crit,
+                &c->commit_warn, &c->commit_crit);
+    read_levels(L"RamWarn", L"RamCrit", d.ram_warn, d.ram_crit, &c->ram_warn, &c->ram_crit);
+    c->mem_hyst = read_int(L"MemHysteresis", d.mem_hyst, NULL);
+    if (c->mem_hyst < 0 || c->mem_hyst > 20) c->mem_hyst = d.mem_hyst;
 
     int found = 0;
     c->x = read_int(L"X", 0, &found);
@@ -122,9 +142,10 @@ static int write_all(const Config *c)
 
 void config_save(const Config *c)
 {
-    if (ini_path[0] && write_all(c))
+    if (ini_portable && write_all(c))
         return;
-    /* Pasta do exe sem permissão de escrita: passa a usar o %APPDATA%. */
+    /* %APPDATA% (cria a pasta), ou pasta do exe sem permissão de escrita. */
+    ini_portable = 0;
     if (appdata_ini(ini_path, 1))
         write_all(c);
 }

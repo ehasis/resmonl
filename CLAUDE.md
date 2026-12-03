@@ -17,7 +17,7 @@ Monitor de recursos ultraleve para Windows: uma janela compacta com 5 gráficos 
 - C (ou C++ "C-like": sem exceções, sem RTTI, sem STL).
 - Uma thread de UI (mais a thread de init do PDH, que termina sozinha); zero alocação dinâmica após a inicialização (exceção: o buffer de arrays do PDH, que só cresce); objetos GDI criados uma vez (recriados só quando o DPI muda).
 - Para inspecionar a janela: `PrintWindow(hwnd, dc, 2)` via PowerShell/Add-Type (o `SetForegroundWindow` + `CopyFromScreen` captura a janela errada).
-- Para testar a UI: `mouse_event`/`keybd_event`/`SetCursorPos` via Add-Type. Menus popup não aparecem no `PrintWindow`: use `CopyFromScreen` com a janela em `TopMost=1`. Durante testes, o `build\rexmon.ini` é sobrescrito: apague-o no fim.
+- Para testar a UI: `mouse_event`/`keybd_event`/`SetCursorPos` via Add-Type. Menus popup não aparecem no `PrintWindow`: use `CopyFromScreen` com a janela em `TopMost=1`. Durante testes, o `.ini` é sobrescrito: é o `build\rexmon.ini` se ele existir, senão o `%APPDATA%\rexmon\rexmon.ini`. Faça backup antes e restaure o estado original no fim (inclusive apagando o do `%APPDATA%`, se ele não existia).
 - PDH: use sempre `PdhAddEnglishCounterW`, porque os nomes de contadores são localizados (pt-BR). O PDH custa ≈ 9 MB e cerca de 2 s no init, de forma fixa (medido); foi aceito para manter o código simples.
 - O PDH só é usado para GPU/VRAM; o disco vem de `IOCTL_DISK_PERFORMANCE` (`disk.c`), sempre ativo. `UsePdh=0` no `.ini` (ou o item de menu "GPU (PDH)") desliga o PDH. A `pdh.dll` continua importada estaticamente (é barata); o custo está no catálogo, carregado no primeiro `PdhAdd*Counter`.
 - Mantenha as coisas simples: entre otimização complexa e subir a meta, o usuário prefere subir a meta.

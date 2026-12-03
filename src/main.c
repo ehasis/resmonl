@@ -15,8 +15,8 @@
 #define APP_CLASS L"rexmon"
 #define APP_TITLE L"rexmon"
 
-#define DEF_W 240        /* tamanho padrão, em pixels lógicos (96 DPI) */
-#define DEF_H 330
+#define DEF_W 300        /* tamanho padrão, em pixels lógicos (96 DPI) */
+#define DEF_H 420
 #define MIN_W 160
 #define MIN_H 220
 #define GRIP  6          /* borda de redimensionamento no modo sem bordas (px lógicos) */
@@ -35,6 +35,7 @@ enum {
     IDM_TOPMOST  = 300,
     IDM_BORDERLESS,
     IDM_PDH,
+    IDM_RESET,
     IDM_EXIT,
 };
 static const int INTERVALS[] = { 500, 1000, 2000, 5000 };
@@ -160,6 +161,36 @@ static void save_pos(HWND hwnd)
     config_save(&cfg);
 }
 
+/* Volta tudo ao padrão (inclusive os limites de alerta e o tamanho da janela,
+ * mantendo a posição), depois de confirmar. */
+static void reset_defaults(HWND hwnd)
+{
+    if (MessageBoxW(hwnd, L"Restaurar as configurações padrão?\n\n"
+                          L"Intervalo, transparência, sempre no topo, bordas, GPU, "
+                          L"limites do alerta de memória e tamanho da janela.",
+                    APP_TITLE, MB_YESNO | MB_ICONQUESTION) != IDYES)
+        return;
+    int had_pdh = cfg.use_pdh;
+    config_defaults(&cfg);
+    apply_timer(hwnd);
+    apply_opacity(hwnd);
+    apply_topmost(hwnd);
+    apply_borderless(hwnd);
+    if (had_pdh && !cfg.use_pdh)
+        pdh_stop();
+    else if (!had_pdh && cfg.use_pdh)
+        pdh_start(hwnd);
+    model.ram_level = model.commit_level = 0;  /* recalculados no próximo tick */
+
+    if (IsZoomed(hwnd))
+        ShowWindow(hwnd, SW_RESTORE);
+    UINT dpi = GetDpiForWindow(hwnd);
+    SetWindowPos(hwnd, NULL, 0, 0, MulDiv(DEF_W, (int)dpi, 96), MulDiv(DEF_H, (int)dpi, 96),
+                 SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+    InvalidateRect(hwnd, NULL, FALSE);
+    save_pos(hwnd);  /* grava o .ini */
+}
+
 /* ---------- menu de contexto ---------- */
 
 static void show_menu(HWND hwnd, int x, int y)
@@ -190,6 +221,8 @@ static void show_menu(HWND hwnd, int x, int y)
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     AppendMenuW(m, MF_STRING | (cfg.use_pdh ? MF_CHECKED : 0), IDM_PDH, L"GPU (PDH)");
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
+    AppendMenuW(m, MF_STRING, IDM_RESET, L"Restaurar padrões...");
+    AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     AppendMenuW(m, MF_STRING, IDM_EXIT, L"Sair");
 
     int cmd = (int)TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON, x, y, 0, hwnd, NULL);
@@ -214,6 +247,9 @@ static void show_menu(HWND hwnd, int x, int y)
         else
             pdh_stop();
         InvalidateRect(hwnd, NULL, FALSE);
+    } else if (cmd == IDM_RESET) {
+        reset_defaults(hwnd);
+        return;  /* reset_defaults já grava */
     } else if (cmd == IDM_EXIT) {
         DestroyWindow(hwnd);
         return;

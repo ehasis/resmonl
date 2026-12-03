@@ -1,5 +1,7 @@
-/* Configurações persistidas em rexmon.ini (ao lado do .exe; se a pasta for
- * somente leitura, em %APPDATA%\rexmon\rexmon.ini). */
+/* Configurações persistidas em rexmon.ini. Se já existir um rexmon.ini ao lado
+ * do .exe (mesmo vazio), ele é usado (modo portátil; se a pasta for somente
+ * leitura, cai para o %APPDATA%). Senão, usa %APPDATA%\rexmon\rexmon.ini: o app
+ * nunca cria o .ini na pasta do .exe. */
 #ifndef REXMON_CONFIG_H
 #define REXMON_CONFIG_H
 
@@ -7,8 +9,8 @@ typedef struct {
     int interval_ms;  /* 500, 1000, 2000 ou 5000 */
     int topmost;      /* 0/1 */
     int opacity;      /* 40..100 (%) */
-    int borderless;   /* 0/1 */
-    int use_pdh;      /* 0/1: 0 = não carrega o PDH (a GPU fica sem valor, economiza ≈ 9 MB) */
+    int borderless;   /* 0/1 (padrão 1) */
+    int use_pdh;      /* 0/1 (padrão 0): 0 = não carrega o PDH (a GPU fica sem valor, economiza ≈ 9 MB) */
     /* Alerta do painel de memória, em % (1..100): atenção = borda amarela,
      * crítico = borda e valor em vermelho. O nível só cai quando o valor recua
      * mem_hyst pontos abaixo da linha (evita piscar). */
@@ -19,6 +21,7 @@ typedef struct {
     int x, y, w, h;   /* retângulo da janela, em pixels físicos */
 } Config;
 
+void config_defaults(Config *c);    /* valores padrão; has_pos = 0 */
 void config_load(Config *c);        /* sempre preenche c (com padrões se não houver .ini) */
 void config_save(const Config *c);
 
