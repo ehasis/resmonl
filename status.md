@@ -13,7 +13,7 @@
 ## Próximo passo
 1. Fase 3: `config.c` (`rexmon.ini`), menu de contexto (intervalo, sempre no topo, transparência, sem bordas, sair)
 2. Atenção: o `WM_NCHITTEST` → `HTCAPTION` faz o botão direito abrir o menu de sistema. Tratar `WM_NCRBUTTONUP`/`WM_CONTEXTMENU` para mostrar o menu próprio
-3. Duplo clique na área cliente maximiza a janela (efeito do HTCAPTION): decidir se bloqueia
+3. Duplo clique na área cliente maximiza a janela (efeito do HTCAPTION): **decidido manter como está**
 
 ## Pendências / bloqueios
 - Usuário: rodar `build\rexmon.exe` e conferir os valores contra o Task Manager (±5 %)
