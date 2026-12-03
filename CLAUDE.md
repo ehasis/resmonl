@@ -12,17 +12,20 @@ Monitor de recursos ultraleve para Windows: uma janela compacta com 5 gráficos 
 - Se uma decisão de escopo mudar, atualize `ROADMAP.md` §1 (decisões) ou §8 (backlog).
 
 ## Regras do projeto
-- **Leveza acima de tudo.** Respeite as metas de `ROADMAP.md` §2 (exe ≤ 150 KB, private bytes ≤ 2 MB, working set ≤ +1,5 MB sobre a janela vazia, CPU ≤ 0,1 %). Antes de adicionar qualquer dependência, feature ou alocação, pergunte quanto ela custa.
+- **Leveza acima de tudo.** Respeite as metas de `ROADMAP.md` §2 (exe ≤ 150 KB, private bytes ≤ 12 MB, working set ≤ +12 MB sobre a janela vazia, CPU ≤ 0,2 %, amostra ≤ 2 ms). Antes de adicionar qualquer dependência, feature ou alocação, pergunte quanto ela custa.
 - Só Windows 10 1809+ / 11. Nada de frameworks (Qt, wxWidgets, ImGui, .NET): apenas Win32 + GDI + PDH + iphlpapi.
 - C (ou C++ "C-like": sem exceções, sem RTTI, sem STL).
 - Uma thread; zero alocação dinâmica após a inicialização; objetos GDI criados uma vez.
-- PDH: use sempre `PdhAddEnglishCounterW`, porque os nomes de contadores são localizados (pt-BR).
+- PDH: use sempre `PdhAddEnglishCounterW`, porque os nomes de contadores são localizados (pt-BR). O PDH custa ≈ 9 MB e cerca de 2 s no init, de forma fixa (medido); foi aceito para manter o código simples.
+- Mantenha as coisas simples: entre otimização complexa e subir a meta, o usuário prefere subir a meta.
 - Escopo v1 = só totais agregados + configurações básicas. Itens do backlog (bandeja, alertas, CSV, métricas por processo...) **não** entram sem decisão explícita do usuário.
 
 ## Build
 - Toolchain: **LLVM-MinGW** (clang + lld + windres, UCRT), instalado via winget e presente no PATH. O MSVC não está instalado.
 - `build.bat [release|debug]` gera `build\rexmon.exe`. Pelo PowerShell, chame com o caminho absoluto: `cmd /c C:\IA\rexmon\build.bat`.
-- `_WIN32_WINNT=0x0A00` é definido no `build.bat`; sem ele, as APIs de DPI (`GetDpiForSystem` etc.) não ficam declaradas.
+- `build.bat probe` gera `build\rexmon-probe.exe [amostras] [intervalo_ms]`, uma ferramenta de console que imprime as amostras, o custo por coletor e os private bytes.
+- `_WIN32_WINNT=0x0A00`, `UNICODE` e `WIN32_LEAN_AND_MEAN` são definidos no `build.bat`, não nos fontes.
+- iphlpapi no MinGW: inclua `<winsock2.h>` e `<ws2ipdef.h>` **antes** de `<iphlpapi.h>`; sem isso, `MIB_IF_ROW2`/`GetIfTable2` não aparecem.
 - Para conferir as dependências: `llvm-objdump -p build\rexmon.exe | Select-String "DLL Name"`. Só podem aparecer DLLs do sistema e `api-ms-win-crt-*`.
 - Depois de cada build relevante, meça o tamanho do `.exe` e anote no `status.md` se ele mudar significativamente.
 - Medição de RAM: `Get-Process rexmon` (WorkingSet64 / PrivateMemorySize64). Os nomes dos contadores PDH estão em pt-BR nesta máquina.

@@ -1,6 +1,8 @@
 @echo off
 rem rexmon - build com LLVM-MinGW (clang + lld, UCRT).
-rem Uso: build.bat [release^|debug]   (padrao: release)
+rem Uso: build.bat [release^|debug^|probe]   (padrao: release)
+rem   release/debug -> build\rexmon.exe
+rem   probe         -> build\rexmon-probe.exe (console, valida os coletores)
 setlocal
 
 set MODE=%1
@@ -9,20 +11,28 @@ if "%MODE%"=="" set MODE=release
 cd /d "%~dp0"
 if not exist build mkdir build
 
-set SRC=src\main.c
-set LIBS=-luser32 -lgdi32 -lkernel32
-set CWARN=-std=c11 -Wall -Wextra -Wno-unused-parameter -D_WIN32_WINNT=0x0A00 -DWINVER=0x0A00
+set COLLECT=src\collect\collect.c src\collect\cpu.c src\collect\mem.c src\collect\net.c src\collect\pdh.c
+set LIBS=-luser32 -lgdi32 -lkernel32 -lpdh -liphlpapi
+set CBASE=-std=c11 -Wall -Wextra -Wno-unused-parameter -D_WIN32_WINNT=0x0A00 -DWINVER=0x0A00 -DUNICODE -D_UNICODE -DWIN32_LEAN_AND_MEAN
+set CREL=-Os -flto -ffunction-sections -fdata-sections -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-ident -DNDEBUG
+set LREL=-flto -s -Wl,--gc-sections -Wl,--icf=all -Wl,--build-id=none
+
+if /i "%MODE%"=="probe" (
+    clang %CBASE% -O2 src\probe.c %COLLECT% -o build\rexmon-probe.exe -mconsole %LIBS% -lpsapi || goto :fail
+    for %%F in (build\rexmon-probe.exe) do echo [probe] build\rexmon-probe.exe = %%~zF bytes
+    exit /b 0
+)
 
 if /i "%MODE%"=="debug" (
-    set CFLAGS=%CWARN% -O0 -g -gcodeview -DREXMON_DEBUG
+    set CFLAGS=%CBASE% -O0 -g -gcodeview -DREXMON_DEBUG
     set LFLAGS=-municode -mwindows -Wl,--pdb=build\rexmon.pdb
 ) else (
-    set CFLAGS=%CWARN% -Os -flto -ffunction-sections -fdata-sections -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-ident -DNDEBUG
-    set LFLAGS=-municode -mwindows -flto -s -Wl,--gc-sections -Wl,--icf=all -Wl,--build-id=none
+    set CFLAGS=%CBASE% %CREL%
+    set LFLAGS=-municode -mwindows %LREL%
 )
 
 windres -O coff -i res\rexmon.rc -o build\rexmon.res || goto :fail
-clang %CFLAGS% %SRC% build\rexmon.res -o build\rexmon.exe %LFLAGS% %LIBS% || goto :fail
+clang %CFLAGS% src\main.c %COLLECT% build\rexmon.res -o build\rexmon.exe %LFLAGS% %LIBS% || goto :fail
 
 for %%F in (build\rexmon.exe) do echo [%MODE%] build\rexmon.exe = %%~zF bytes
 exit /b 0

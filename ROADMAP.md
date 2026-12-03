@@ -19,10 +19,10 @@ Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráfi
 | Métrica | Meta | Como medir |
 |---|---|---|
 | Tamanho do `.exe` | ≤ 150 KB (stretch: ≤ 64 KB) | tamanho do arquivo |
-| **Private bytes (métrica principal)** | ≤ 2 MB | `(Get-Process rexmon).PrivateMemorySize64` |
-| Acréscimo de working set | ≤ +1,5 MB sobre a janela vazia (referência: 11,7 MB) | `(Get-Process rexmon).WorkingSet64` menos a referência |
+| **Private bytes (métrica principal)** | ≤ 12 MB | `(Get-Process rexmon).PrivateMemorySize64` |
+| Acréscimo de working set | ≤ +12 MB sobre a janela vazia (referência: 11,7 MB) | `(Get-Process rexmon).WorkingSet64` menos a referência |
 | Working set total | só informativo, não é meta | idem |
-| CPU média @ 1 s | ≤ 0,1 % de um núcleo | `typeperf "\Process(rexmon)\% Processor Time"` por 10 min |
+| CPU média @ 1 s | ≤ 0,2 % de um núcleo (custo por amostra ≤ 2 ms) | `typeperf "\Process(rexmon)\% Processor Time"` por 10 min |
 | CPU minimizado | ≈ 0 % (sem pintura) | idem |
 | Wakeups/s | 1 por intervalo, sem polling extra | Windows Performance Recorder (opcional) |
 | Dependências | nenhuma DLL fora do sistema | `llvm-objdump -p build\rexmon.exe` |
@@ -30,7 +30,7 @@ Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráfi
 
 > **Por que não há meta de working set total:** uma janela Win32 **vazia** já tem cerca de 11,7 MB de working set no Windows 11, quase tudo em páginas compartilhadas de user32, gdi32, DWM e text services, que o app não controla. Por isso, a métrica principal passou a ser private bytes e o working set é medido como acréscimo sobre a referência da Fase 0 (decisão do usuário, 2026-12-03).
 >
-> **Risco:** o PDH (disco e GPU) carrega DLLs e mantém instâncias por processo, o que pode consumir boa parte da folga até 2 MB. Medir na Fase 1; se estourar, a GPU passa a usar `D3DKMTQueryStatistics`.
+> **Metas revistas na Fase 1 (decisão do usuário: "manter simples; pode subir a meta"):** o PDH tem um custo fixo de **≈ 9 MB de private bytes e 1,6 a 2,9 s** no primeiro `PdhAdd*Counter`, seja qual for o contador (carga do catálogo de contadores). Medido no `rexmon-probe`: private bytes de 10,8 MB e custo médio por amostra de 1,46 ms (máximo de 1,9 ms). A alternativa sem PDH (`IOCTL_DISK_PERFORMANCE` + `D3DKMTQueryStatistics`, sem cabeçalho no MinGW) foi descartada por complexidade e está no backlog.
 
 ## 3. Arquitetura
 
@@ -90,15 +90,16 @@ Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráfi
 **Entregável:** janela vazia que abre e fecha; `.exe` medido.
 
 ### Fase 1: Coletores (≈ 1,5 dia)
-- [ ] `cpu.c`: `GetSystemTimes`, cálculo por delta
-- [ ] `mem.c`: `GlobalMemoryStatusEx`
-- [ ] `net.c`: `GetIfTable2` + filtro de interface física + `FreeMibTable`; tratar o *wrap*/reset dos contadores (NIC reconectada)
-- [ ] `pdh.c`: uma `PDH_HQUERY` com disco + GPU via `PdhAddEnglishCounterW`; GPU com `PdhGetFormattedCounterArrayW` (as instâncias por processo aparecem e somem)
-- [ ] Interface única: `void sample_all(Sample *out, double dt)`
-- [ ] Modo `--console` (build de debug) que imprime as amostras para validar contra o Task Manager
-- [ ] Medir o custo de cada coletor (`QueryPerformanceCounter`)
+- [x] `cpu.c`: `GetSystemTimes`, cálculo por delta
+- [x] `mem.c`: `GlobalMemoryStatusEx`
+- [x] `net.c`: `GetIfTable2` + filtro de interface física + `FreeMibTable`; tratar o *wrap*/reset dos contadores (NIC reconectada)
+- [x] `pdh.c`: uma `PDH_HQUERY` com disco + GPU via `PdhAddEnglishCounterW`; GPU com `PdhGetFormattedCounterArrayW` (as instâncias por processo aparecem e somem)
+- [x] Interface única: `collect_init()` / `collect_sample(Sample *)` / `collect_shutdown()` (`src/collect/collect.h`)
+- [x] Ferramenta de console separada `build.bat probe` → `buildexmon-probe.exe [amostras] [intervalo_ms]` (em vez de um modo `--console`: o app principal fica sem código de diagnóstico)
+- [x] Medir o custo de cada coletor (`QueryPerformanceCounter`): cpu ≈ 0,28 ms, mem ≈ 0,01 ms, net ≈ 0,2 ms, pdh ≈ 1 ms
+- [ ] Conferir os valores contra o Task Manager (±5 %): **pendente**, fica mais fácil de fazer visualmente na Fase 2
 
-**Entregável:** valores batendo com o Task Manager (±5 %), custo total por amostra < 1 ms.
+**Entregável:** valores batendo com o Task Manager (±5 %), custo total por amostra ≤ 2 ms (medido: 1,46 ms em média).
 
 ### Fase 2: Janela e gráficos (≈ 2 dias)
 - [ ] Janela compacta (≈ 220×300 px lógicos), redimensionável, com tamanho mínimo
@@ -171,7 +172,8 @@ rexmon/
 
 | Risco | Impacto | Mitigação |
 |---|---|---|
-| Contador `GPU Engine(*)` caro: centenas de instâncias por processo | CPU acima da meta | medir na Fase 1; se passar de cerca de 0,5 ms, usar `D3DKMTQueryStatistics` (API não documentada oficialmente, mas estável) ou ler só as instâncias `engtype_3D`, `Compute` e `VideoDecode` |
+| PDH: custo fixo de ≈ 9 MB e init de 1,6 a 2,9 s (medido) | RAM e tempo de abertura | metas revistas (§2); na Fase 2, a janela abre antes e o `pdh_init` roda depois (disco/GPU mostram "…" até ficarem prontos) |
+| Contador `GPU Engine(*)` caro: centenas de instâncias por processo | CPU | medido: ≈ 0,7 ms dentro do pdh; aceitável com a meta de 2 ms |
 | Nomes de contadores PDH localizados (pt-BR) | coletor quebra | `PdhAddEnglishCounterW` |
 | Contadores de disco desativados (`diskperf -n`) | disco "n/d" | detectar e mostrar a dica `diskperf -y` |
 | Dupla contagem de rede (VPN, vSwitch) | valores inflados | filtrar `HardwareInterface` por padrão |
@@ -198,4 +200,5 @@ Itens levantados na entrevista e deixados de fora conscientemente:
 - Top N de processos por recurso
 - Modo overlay/HUD sem bordas, preso ao canto
 - Temas claro e escuro seguindo o sistema (`AppsUseLightTheme`)
+- Coleta sem PDH (`IOCTL_DISK_PERFORMANCE` + `D3DKMTQueryStatistics`) para economizar ≈ 9 MB e cerca de 2 s de init
 - Temperaturas (exige driver ou WMI de fabricante, o que conflita com a leveza)

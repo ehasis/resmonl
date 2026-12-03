@@ -2,18 +2,18 @@
 
 > Ponto de partida para a próxima sessão. **Sobrescreva este arquivo inteiro** ao fim de cada rodada, sem manter histórico: o histórico fica no git.
 
-**Fase atual:** 0 concluída. Próxima: **Fase 1, Coletores** (`ROADMAP.md` §4)
+**Fase atual:** 1 concluída (falta só a conferência visual). Próxima: **Fase 2, Janela e gráficos** (`ROADMAP.md` §4)
 
 ## Feito nesta rodada
-- Fase 0: `src/main.c` (janela vazia, DPI PerMonitorV2), `src/version.h`, `res/` (manifest, `.rc` com VERSIONINFO, ícone), `build.bat`
-- Toolchain: LLVM-MinGW (clang), porque o MSVC não está instalado. Build release e debug ok
-- Medido: `.exe` de 28 KB, private bytes de 1,6 MB, working set de 11,7 MB (referência); só DLLs do sistema/UCRT
-- Meta de RAM redefinida: private bytes ≤ 2 MB + acréscimo de working set ≤ +1,5 MB sobre 11,7 MB
+- `src/collect/`: `cpu.c` (GetSystemTimes), `mem.c`, `net.c` (GetIfTable2/GetIfEntry2, delta por NIC), `pdh.c` (disco + GPU + VRAM), `collect.c` (`collect_init/sample/shutdown`)
+- `src/probe.c` + `build.bat probe` → `build\rexmon-probe.exe` para validar os coletores
+- Medido: amostra de 1,46 ms em média; PDH com custo fixo de ≈ 9 MB e init de 1,6 a 2,9 s, para qualquer contador
+- Metas revistas com aval do usuário ("manter simples"): private bytes ≤ 12 MB, CPU ≤ 0,2 %, amostra ≤ 2 ms
 
 ## Próximo passo
-1. Fase 1: `src/collect/` com `cpu.c`, `mem.c`, `net.c` e `pdh.c` (disco + GPU com `PdhAddEnglishCounterW`), interface `sample_all()`
-2. Modo `--console` no build debug para comparar com o Task Manager; medir o custo por amostra (< 1 ms)
-3. **Medir private bytes logo após o PDH entrar**: a folga é de apenas 400 KB; se estourar, a GPU passa a usar `D3DKMTQueryStatistics`
+1. Fase 2: `render.c` + `ring.c`; 5 painéis; timer chamando `collect_sample()`
+2. **Abrir a janela antes do `pdh_init`** (que demora cerca de 2 s): disco/GPU mostram "…" até ficarem prontos
+3. Medir private bytes e working set do app real (não só do probe)
 
 ## Pendências / bloqueios
-- Nenhuma
+- Conferir os valores contra o Task Manager (±5 %), visualmente, quando a Fase 2 estiver de pé

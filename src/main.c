@@ -1,13 +1,7 @@
 /* rexmon - monitor de recursos ultraleve para Windows.
  * Fase 0: janela Win32 vazia, DPI-aware (PerMonitorV2 via manifest). */
 
-#define WIN32_LEAN_AND_MEAN
-#ifndef UNICODE
-#define UNICODE
-#endif
-#ifndef _UNICODE
-#define _UNICODE
-#endif
+/* UNICODE, WIN32_LEAN_AND_MEAN e _WIN32_WINNT vêm do build.bat. */
 #include <windows.h>
 
 #define APP_CLASS L"rexmon"
