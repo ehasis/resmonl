@@ -6,6 +6,7 @@
  * sozinha e avisa a janela com WM_APP_PDH_READY. Todo o resto roda na thread da UI.
  * Configurações: rexmon.ini (config.c), alteradas pelo menu do botão direito. */
 #include <windows.h>
+#include <imm.h>
 #include <string.h>
 #include "collect/collect.h"
 #include "config.h"
@@ -402,6 +403,10 @@ int WINAPI wWinMain(HINSTANCE hinst, HINSTANCE hprev, PWSTR cmdline, int show)
 {
     (void)hprev;
     (void)cmdline;
+
+    /* Sem IME/TSF: o app não tem campo de texto. Evita carregar a cadeia do
+     * Text Input Framework (textinputframework, CoreUIComponents...): -4 MB de WS. */
+    ImmDisableIME((DWORD)-1);
 
     config_load(&cfg);
 
