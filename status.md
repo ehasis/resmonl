@@ -2,18 +2,19 @@
 
 > Ponto de partida para a próxima sessão. **Sobrescreva este arquivo inteiro** ao fim de cada rodada, sem manter histórico: o histórico fica no git.
 
-**Fase atual:** 1 concluída (falta só a conferência visual). Próxima: **Fase 2, Janela e gráficos** (`ROADMAP.md` §4)
+**Fase atual:** 2 concluída (aguarda a conferência visual do usuário). Próxima: **Fase 3, Configurações básicas** (`ROADMAP.md` §4)
 
 ## Feito nesta rodada
-- `src/collect/`: `cpu.c` (GetSystemTimes), `mem.c`, `net.c` (GetIfTable2/GetIfEntry2, delta por NIC), `pdh.c` (disco + GPU + VRAM), `collect.c` (`collect_init/sample/shutdown`)
-- `src/probe.c` + `build.bat probe` → `build\rexmon-probe.exe` para validar os coletores
-- Medido: amostra de 1,46 ms em média; PDH com custo fixo de ≈ 9 MB e init de 1,6 a 2,9 s, para qualquer contador
-- Metas revistas com aval do usuário ("manter simples"): private bytes ≤ 12 MB, CPU ≤ 0,2 %, amostra ≤ 2 ms
+- `src/ring.h` (histórico de 120 amostras), `src/render.c/.h` (5 painéis GDI, backbuffer, DPI), `src/main.c` (timer de 1 s, arrastar por qualquer ponto, sem pintura quando minimizada)
+- PDH iniciado numa thread de init (`WM_APP_PDH_READY`); a API `collect_sample(s, with_pdh)` foi ajustada
+- Cores **das séries** iguais às do Task Manager do Windows 11 (pedido do usuário: só os indicadores; fundo, grade e texto continuam como antes)
+- Medido: exe de 39 KB, private bytes de 11,6 MB, working set de 23,0 MB, CPU de ≈ 0,21 % visível / 0,16 % minimizado
 
 ## Próximo passo
-1. Fase 2: `render.c` + `ring.c`; 5 painéis; timer chamando `collect_sample()`
-2. **Abrir a janela antes do `pdh_init`** (que demora cerca de 2 s): disco/GPU mostram "…" até ficarem prontos
-3. Medir private bytes e working set do app real (não só do probe)
+1. Fase 3: `config.c` (`rexmon.ini`), menu de contexto (intervalo, sempre no topo, transparência, sem bordas, sair)
+2. Atenção: o `WM_NCHITTEST` → `HTCAPTION` faz o botão direito abrir o menu de sistema. Tratar `WM_NCRBUTTONUP`/`WM_CONTEXTMENU` para mostrar o menu próprio
+3. Duplo clique na área cliente maximiza a janela (efeito do HTCAPTION): decidir se bloqueia
 
 ## Pendências / bloqueios
-- Conferir os valores contra o Task Manager (±5 %), visualmente, quando a Fase 2 estiver de pé
+- Usuário: rodar `build\rexmon.exe` e conferir os valores contra o Task Manager (±5 %)
+- CPU visível (0,21 %) está no limite da meta de 0,2 %: reavaliar com a medição de 10 min (Fase 4)

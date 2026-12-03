@@ -43,7 +43,8 @@ int main(int argc, char **argv)
 
     double pb0 = private_kb();
     double t0 = now_us();
-    unsigned avail = collect_init();
+    collect_init();
+    unsigned avail = pdh_init();
     double t_init = now_us() - t0;
     double pb1 = private_kb();
 

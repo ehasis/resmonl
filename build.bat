@@ -32,7 +32,7 @@ if /i "%MODE%"=="debug" (
 )
 
 windres -O coff -i res\rexmon.rc -o build\rexmon.res || goto :fail
-clang %CFLAGS% src\main.c %COLLECT% build\rexmon.res -o build\rexmon.exe %LFLAGS% %LIBS% || goto :fail
+clang %CFLAGS% src\main.c src\render.c %COLLECT% build\rexmon.res -o build\rexmon.exe %LFLAGS% %LIBS% || goto :fail
 
 for %%F in (build\rexmon.exe) do echo [%MODE%] build\rexmon.exe = %%~zF bytes
 exit /b 0

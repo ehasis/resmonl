@@ -15,7 +15,8 @@ Monitor de recursos ultraleve para Windows: uma janela compacta com 5 gráficos 
 - **Leveza acima de tudo.** Respeite as metas de `ROADMAP.md` §2 (exe ≤ 150 KB, private bytes ≤ 12 MB, working set ≤ +12 MB sobre a janela vazia, CPU ≤ 0,2 %, amostra ≤ 2 ms). Antes de adicionar qualquer dependência, feature ou alocação, pergunte quanto ela custa.
 - Só Windows 10 1809+ / 11. Nada de frameworks (Qt, wxWidgets, ImGui, .NET): apenas Win32 + GDI + PDH + iphlpapi.
 - C (ou C++ "C-like": sem exceções, sem RTTI, sem STL).
-- Uma thread; zero alocação dinâmica após a inicialização; objetos GDI criados uma vez.
+- Uma thread de UI (mais a thread de init do PDH, que termina sozinha); zero alocação dinâmica após a inicialização (exceção: o buffer de arrays do PDH, que só cresce); objetos GDI criados uma vez (recriados só quando o DPI muda).
+- Para inspecionar a janela: `PrintWindow(hwnd, dc, 2)` via PowerShell/Add-Type (o `SetForegroundWindow` + `CopyFromScreen` captura a janela errada).
 - PDH: use sempre `PdhAddEnglishCounterW`, porque os nomes de contadores são localizados (pt-BR). O PDH custa ≈ 9 MB e cerca de 2 s no init, de forma fixa (medido); foi aceito para manter o código simples.
 - Mantenha as coisas simples: entre otimização complexa e subir a meta, o usuário prefere subir a meta.
 - Escopo v1 = só totais agregados + configurações básicas. Itens do backlog (bandeja, alertas, CSV, métricas por processo...) **não** entram sem decisão explícita do usuário.

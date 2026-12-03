@@ -25,10 +25,12 @@ typedef struct Sample {
     unsigned flags;            /* SAMPLE_HAS_* */
 } Sample;
 
-/* API agregada (usada pelo app). */
-unsigned collect_init(void);          /* retorna os SAMPLE_HAS_* disponíveis */
-void     collect_sample(Sample *s);   /* preenche s por completo */
-void     collect_shutdown(void);
+/* API agregada (usada pelo app).
+ * pdh_init() é separado: demora cerca de 2 s e pode rodar em outra thread.
+ * Só passe with_pdh=1 depois que pdh_init() retornar. */
+void     collect_init(void);                       /* prepara CPU e rede */
+void     collect_sample(Sample *s, int with_pdh);  /* preenche s por completo */
+void     collect_shutdown(void);                   /* só depois de pdh_init() */
 
 /* Módulos individuais (usados pelo probe para medir o custo de cada um). */
 void     cpu_sample(Sample *s);

@@ -46,7 +46,7 @@ Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráfi
 │     │               net.c   GetIfTable2 (iphlpapi)    (sem PDH)         │
 │     │               pdh.c   1 query PDH: disco + GPU                    │
 │     ▼                                                                   │
-│  ring buffers (5 × 120 amostras, uint16 fixed-point) ── memória estática│
+│  ring buffers (6 × 120 amostras, float) ── memória estática (≈ 3 KB)    │
 │     │                                                                   │
 │     ▼  (só se a janela estiver visível e não minimizada)                │
 │  InvalidateRect ─► WM_PAINT ─► backbuffer GDI ─► Polyline + texto       │
@@ -57,7 +57,7 @@ Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráfi
 ```
 
 **Princípios:**
-- **Uma thread só**: a coleta é barata e roda no próprio loop de mensagens.
+- **Uma thread de UI**: a coleta roda no próprio loop de mensagens. A exceção é uma thread de init que só executa o `pdh_init` (≈ 2 s), avisa com `WM_APP_PDH_READY` e termina.
 - **Zero alocação dinâmica depois da inicialização**: buffers estáticos e objetos GDI criados uma vez.
 - **APIs baratas primeiro**: PDH só onde não há alternativa simples (disco e GPU).
 - **Não pintar o que ninguém vê**: com a janela minimizada ou ocluída, a coleta continua e a pintura para.
@@ -95,25 +95,30 @@ Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráfi
 - [x] `net.c`: `GetIfTable2` + filtro de interface física + `FreeMibTable`; tratar o *wrap*/reset dos contadores (NIC reconectada)
 - [x] `pdh.c`: uma `PDH_HQUERY` com disco + GPU via `PdhAddEnglishCounterW`; GPU com `PdhGetFormattedCounterArrayW` (as instâncias por processo aparecem e somem)
 - [x] Interface única: `collect_init()` / `collect_sample(Sample *)` / `collect_shutdown()` (`src/collect/collect.h`)
-- [x] Ferramenta de console separada `build.bat probe` → `buildexmon-probe.exe [amostras] [intervalo_ms]` (em vez de um modo `--console`: o app principal fica sem código de diagnóstico)
+- [x] Ferramenta de console separada `build.bat probe` → `build
+exmon-probe.exe [amostras] [intervalo_ms]` (em vez de um modo `--console`: o app principal fica sem código de diagnóstico)
 - [x] Medir o custo de cada coletor (`QueryPerformanceCounter`): cpu ≈ 0,28 ms, mem ≈ 0,01 ms, net ≈ 0,2 ms, pdh ≈ 1 ms
 - [ ] Conferir os valores contra o Task Manager (±5 %): **pendente**, fica mais fácil de fazer visualmente na Fase 2
 
 **Entregável:** valores batendo com o Task Manager (±5 %), custo total por amostra ≤ 2 ms (medido: 1,46 ms em média).
 
 ### Fase 2: Janela e gráficos (≈ 2 dias)
-- [ ] Janela compacta (≈ 220×300 px lógicos), redimensionável, com tamanho mínimo
-- [ ] 5 painéis empilhados: rótulo + valor atual + gráfico de área/linha (120 pontos)
-- [ ] Backbuffer: `CreateCompatibleBitmap` recriado só em `WM_SIZE`; pintura com `Polyline`/`Polygon` + `BitBlt`
-- [ ] `WM_ERASEBKGND` retornando 1 (sem flicker)
-- [ ] Escalas: CPU, memória e GPU fixas em 0–100 %; disco e rede com escala automática (máximo da janela com decaimento suave)
-- [ ] Rede com duas séries (↓ e ↑) no mesmo painel
-- [ ] Paleta: tema escuro padrão, uma cor por recurso, texto com contraste AA
-- [ ] Respeitar o DPI (`WM_DPICHANGED`, fonte via `GetDpiForWindow`)
-- [ ] Suspender a pintura quando `IsIconic` ou ocluída; o histórico continua sendo coletado
-- [ ] Arrastar a janela clicando em qualquer ponto (`WM_NCHITTEST` → `HTCAPTION`), útil no modo sem bordas
+- [x] Janela compacta (240×330 px lógicos), redimensionável, com mínimo de 160×220
+- [x] 5 painéis empilhados: rótulo + valor atual + gráfico de área/linha (120 pontos)
+- [x] Backbuffer: `CreateCompatibleBitmap` recriado só quando o tamanho muda; pintura com `Polyline`/`Polygon` + `BitBlt`
+- [x] `WM_ERASEBKGND` retornando 1 (sem flicker)
+- [x] Escalas: CPU, memória e GPU fixas em 0–100 %; disco e rede com escala automática (máximo do histórico + 10 %, com piso de 1 MB/s e 64 KB/s; sem decaimento suave, para manter simples)
+- [x] Rede com duas séries (↓ e ↑) no mesmo painel
+- [x] Paleta: tema escuro padrão; cores das séries iguais às do Gerenciador de Tarefas do Windows 11: CPU `#39B8E3`, memória `#5C9EFA`, disco `#85C022`, rede `#F5628E` (↓) / `#FBB4C9` (↑), GPU `#DE68F2`
+- [x] Respeitar o DPI (`WM_DPICHANGED`, fonte via `GetDpiForWindow`); testado só a 100 %
+- [x] Suspender a pintura quando minimizada (`IsIconic`); o histórico continua sendo coletado. A detecção de oclusão ficou de fora, por simplicidade
+- [x] Arrastar a janela clicando em qualquer ponto (`WM_NCHITTEST` → `HTCAPTION`), útil no modo sem bordas
+
+- [x] Abrir a janela antes do PDH: disco e GPU mostram "…" até o `pdh_init` terminar
 
 **Entregável:** monitor funcional com os 5 gráficos ao vivo.
+
+**Medido (Fase 2, app real, 100 % DPI):** `.exe` de 39 KB; private bytes de 11,6 MB; working set de 23,0 MB (+11,3 MB); CPU de ≈ 0,21 % visível e ≈ 0,16 % minimizado (pintura ≈ 0,5 ms/tick). A resolução do `TotalProcessorTime` é de 15,6 ms; a medição longa fica para a Fase 4.
 
 ### Fase 3: Configurações básicas (≈ 1 dia)
 - [ ] `rexmon.ini` ao lado do `.exe`, com fallback para `%APPDATA%\rexmon\rexmon.ini` se a pasta for somente leitura
