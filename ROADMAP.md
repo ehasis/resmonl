@@ -1,0 +1,194 @@
+# rexmon — Roadmap
+
+Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráficos ao vivo (CPU, memória, disco, rede e GPU).
+
+## 1. Decisões da entrevista
+
+| # | Tema | Decisão |
+|---|------|---------|
+| 1 | Plataforma | **Somente Windows** (10 1809+ / 11) |
+| 2 | Interface | **Somente janela compacta**, sem bandeja e sem overlay |
+| 3 | Stack | **C/C++ Win32 puro**: GDI, sem frameworks |
+| 4 | Granularidade | **Só totais agregados**, uma série por recurso |
+| 5 | Extras | **Configurações básicas**: intervalo, sempre no topo, transparência e posição, persistidos em `.ini` |
+
+**Fora do escopo da v1:** ícone na bandeja, alertas, log CSV, escolha de disco/NIC, métricas por núcleo, por dispositivo ou por processo, Linux e macOS (ver o [Backlog](#8-backlog-pós-v1)).
+
+## 2. Metas de leveza (critérios de aceite)
+
+| Métrica | Meta | Como medir |
+|---|---|---|
+| Tamanho do `.exe` | ≤ 150 KB (stretch: ≤ 64 KB) | tamanho do arquivo |
+| Working set (RAM) | ≤ 4 MB (stretch: ≤ 2,5 MB) | Process Explorer / `Get-Process rexmon` |
+| Private bytes | ≤ 2 MB | Process Explorer |
+| CPU média @ 1 s | ≤ 0,1 % de um núcleo | `typeperf "\Process(rexmon)\% Processor Time"` por 10 min |
+| CPU minimizado | ≈ 0 % (sem pintura) | idem |
+| Wakeups/s | 1 por intervalo, sem polling extra | Windows Performance Recorder (opcional) |
+| Dependências | nenhuma DLL fora do sistema | `dumpbin /dependents` |
+| Handles / GDI objects | estáveis ao longo de 24 h (sem vazamento) | Task Manager (colunas GDI/Handles) |
+
+## 3. Arquitetura
+
+```
+┌───────────────────────── rexmon.exe (1 thread) ─────────────────────────┐
+│                                                                         │
+│  WM_TIMER (intervalo N, SetCoalescableTimer)                            │
+│     │                                                                   │
+│     ▼                                                                   │
+│  sample_all() ──► collectors/                                           │
+│     │               cpu.c   GetSystemTimes            (sem PDH)         │
+│     │               mem.c   GlobalMemoryStatusEx      (sem PDH)         │
+│     │               net.c   GetIfTable2 (iphlpapi)    (sem PDH)         │
+│     │               pdh.c   1 query PDH: disco + GPU                    │
+│     ▼                                                                   │
+│  ring buffers (5 × 120 amostras, uint16 fixed-point) ── memória estática│
+│     │                                                                   │
+│     ▼  (só se a janela estiver visível e não minimizada)                │
+│  InvalidateRect ─► WM_PAINT ─► backbuffer GDI ─► Polyline + texto       │
+│                                                                         │
+│  config.c  GetPrivateProfileString/WritePrivateProfileString (.ini)     │
+│  Menu de contexto (botão direito) = UI de configurações                 │
+└─────────────────────────────────────────────────────────────────────────┘
+```
+
+**Princípios:**
+- **Uma thread só**: a coleta é barata e roda no próprio loop de mensagens.
+- **Zero alocação dinâmica depois da inicialização**: buffers estáticos e objetos GDI criados uma vez.
+- **APIs baratas primeiro**: PDH só onde não há alternativa simples (disco e GPU).
+- **Não pintar o que ninguém vê**: com a janela minimizada ou ocluída, a coleta continua e a pintura para.
+
+### 3.1 Fontes de dados
+
+| Recurso | Fonte | Valor exibido | Observações |
+|---|---|---|---|
+| CPU | `GetSystemTimes` (delta idle/kernel/user) | % total | kernel inclui idle, então é preciso descontar |
+| Memória | `GlobalMemoryStatusEx` | % em uso + GB usados/total | `dwMemoryLoad` ou cálculo com `ullAvailPhys` |
+| Disco | PDH `\PhysicalDisk(_Total)\Disk Bytes/sec` e `\PhysicalDisk(_Total)\% Idle Time` | MB/s (gráfico) + % ativo (100 − idle) | gráfico em escala automática |
+| Rede | `GetIfTable2`, soma de `InOctets`/`OutOctets` | ↓/↑ em KB/s ou MB/s | por padrão, filtra só `HardwareInterface && OperStatus == Up` para não contar a mesma coisa duas vezes via VPN/Hyper-V/loopback |
+| GPU | PDH `\GPU Engine(*)\Utilization Percentage` | % (como o Task Manager) | somar por `engtype_*` e pegar o **máximo** entre os tipos de engine |
+| VRAM (opcional, mesma query) | PDH `\GPU Adapter Memory(*)\Dedicated Usage` | GB | somente texto, sem gráfico |
+
+> **Importante:** use `PdhAddEnglishCounterW`, porque os nomes de contadores PDH são localizados e `PdhAddCounterW` quebra no Windows em pt-BR.
+
+## 4. Fases
+
+### Fase 0: Fundação (≈ 0,5 dia)
+- [ ] Estrutura do repositório: `src/`, `res/`, `build.bat` (+ `CMakeLists.txt` opcional)
+- [ ] Toolchain MSVC (`cl`), C11 ou C++17 "C-like" (sem exceções, sem RTTI, sem STL)
+- [ ] Flags de release: `/O1 /GL /Gy /GS- /MT` + link `/LTCG /OPT:REF /OPT:ICF /SUBSYSTEM:WINDOWS /MERGE:.rdata=.text`
+- [ ] Manifest: `PerMonitorV2` DPI-aware, common controls v6, `asInvoker`
+- [ ] Ícone `.ico` mínimo (16/32 px)
+- [ ] `git init` + `.gitignore`
+
+**Entregável:** janela vazia que abre e fecha; `.exe` medido.
+
+### Fase 1: Coletores (≈ 1,5 dia)
+- [ ] `cpu.c`: `GetSystemTimes`, cálculo por delta
+- [ ] `mem.c`: `GlobalMemoryStatusEx`
+- [ ] `net.c`: `GetIfTable2` + filtro de interface física + `FreeMibTable`; tratar o *wrap*/reset dos contadores (NIC reconectada)
+- [ ] `pdh.c`: uma `PDH_HQUERY` com disco + GPU via `PdhAddEnglishCounterW`; GPU com `PdhGetFormattedCounterArrayW` (as instâncias por processo aparecem e somem)
+- [ ] Interface única: `void sample_all(Sample *out, double dt)`
+- [ ] Modo `--console` (build de debug) que imprime as amostras para validar contra o Task Manager
+- [ ] Medir o custo de cada coletor (`QueryPerformanceCounter`)
+
+**Entregável:** valores batendo com o Task Manager (±5 %), custo total por amostra < 1 ms.
+
+### Fase 2: Janela e gráficos (≈ 2 dias)
+- [ ] Janela compacta (≈ 220×300 px lógicos), redimensionável, com tamanho mínimo
+- [ ] 5 painéis empilhados: rótulo + valor atual + gráfico de área/linha (120 pontos)
+- [ ] Backbuffer: `CreateCompatibleBitmap` recriado só em `WM_SIZE`; pintura com `Polyline`/`Polygon` + `BitBlt`
+- [ ] `WM_ERASEBKGND` retornando 1 (sem flicker)
+- [ ] Escalas: CPU, memória e GPU fixas em 0–100 %; disco e rede com escala automática (máximo da janela com decaimento suave)
+- [ ] Rede com duas séries (↓ e ↑) no mesmo painel
+- [ ] Paleta: tema escuro padrão, uma cor por recurso, texto com contraste AA
+- [ ] Respeitar o DPI (`WM_DPICHANGED`, fonte via `GetDpiForWindow`)
+- [ ] Suspender a pintura quando `IsIconic` ou ocluída; o histórico continua sendo coletado
+- [ ] Arrastar a janela clicando em qualquer ponto (`WM_NCHITTEST` → `HTCAPTION`), útil no modo sem bordas
+
+**Entregável:** monitor funcional com os 5 gráficos ao vivo.
+
+### Fase 3: Configurações básicas (≈ 1 dia)
+- [ ] `rexmon.ini` ao lado do `.exe`, com fallback para `%APPDATA%\rexmon\rexmon.ini` se a pasta for somente leitura
+- [ ] Chaves: `Interval` (500/1000/2000/5000 ms), `TopMost` (0/1), `Opacity` (40–100 %), `X`, `Y`, `W`, `H`, `Borderless` (0/1)
+- [ ] Menu de contexto (botão direito) para alterar tudo, sem diálogo nem resource editor:
+  - Intervalo ▸ 0,5 s / 1 s / 2 s / 5 s
+  - ✓ Sempre no topo
+  - Transparência ▸ 100 / 90 / 80 / 70 / 60 %
+  - ✓ Sem bordas
+  - Sair
+- [ ] Transparência via `WS_EX_LAYERED` + `SetLayeredWindowAttributes`
+- [ ] Salvar a posição e o tamanho em `WM_EXITSIZEMOVE` e ao sair, não a cada movimento
+- [ ] Validar a posição ao iniciar (`MonitorFromRect`), caso o monitor tenha sido desconectado
+
+**Entregável:** as preferências persistem entre execuções.
+
+### Fase 4: Endurecimento e otimização (≈ 1,5 dia)
+- [ ] Teste de 24 h: handles, objetos GDI e working set estáveis
+- [ ] Casos de borda: sem GPU ou driver sem contadores (painel mostra "n/d"), PDH indisponível, NIC adicionada ou removida, suspensão e hibernação (descartar o delta da primeira amostra após retomar, via `WM_POWERBROADCAST`)
+- [ ] GPU híbrida (iGPU + dGPU): definir a agregação como o máximo entre adaptadores e documentar a escolha
+- [ ] Mudança de DPI ou monitor em tempo real
+- [ ] `SetProcessWorkingSetSize(-1,-1)` após a inicialização (opcional, avaliar o efeito real)
+- [ ] `SetCoalescableTimer` com tolerância de cerca de 10 % do intervalo
+- [ ] Medir e registrar todas as métricas da seção 2 no `README`
+- [ ] **Stretch:** build sem CRT (`/NODEFAULTLIB`, `WinMainCRTStartup` próprio, `wsprintfW` no lugar de `printf`) para ficar abaixo de 64 KB
+
+**Entregável:** release candidate dentro das metas.
+
+### Fase 5: Release (≈ 0,5 dia)
+- [ ] `README.md`: uso, prints, métricas medidas e limitações
+- [ ] Versionamento (`VERSIONINFO` no `.rc`)
+- [ ] Assinatura de código (opcional) e hash SHA-256 publicado
+- [ ] Distribuição: `.exe` portátil único (+ `.zip`)
+
+**Total estimado: ≈ 7 dias de desenvolvimento.**
+
+## 5. Estrutura de diretórios proposta
+
+```
+rexmon/
+├─ src/
+│  ├─ main.c          # WinMain, loop de mensagens, WndProc
+│  ├─ render.c/.h     # backbuffer, painéis e gráficos GDI
+│  ├─ ring.c/.h       # ring buffers estáticos
+│  ├─ config.c/.h     # leitura e escrita do .ini e menu de contexto
+│  └─ collect/
+│     ├─ cpu.c  mem.c  net.c  pdh.c  collect.h
+├─ res/
+│  ├─ rexmon.rc  rexmon.ico  rexmon.manifest
+├─ build.bat
+├─ ROADMAP.md
+└─ README.md
+```
+
+## 6. Riscos e mitigação
+
+| Risco | Impacto | Mitigação |
+|---|---|---|
+| Contador `GPU Engine(*)` caro: centenas de instâncias por processo | CPU acima da meta | medir na Fase 1; se passar de cerca de 0,5 ms, usar `D3DKMTQueryStatistics` (API não documentada oficialmente, mas estável) ou ler só as instâncias `engtype_3D`, `Compute` e `VideoDecode` |
+| Nomes de contadores PDH localizados (pt-BR) | coletor quebra | `PdhAddEnglishCounterW` |
+| Contadores de disco desativados (`diskperf -n`) | disco "n/d" | detectar e mostrar a dica `diskperf -y` |
+| Dupla contagem de rede (VPN, vSwitch) | valores inflados | filtrar `HardwareInterface` por padrão |
+| Driver de GPU sem contadores (VMs, RDP) | GPU "n/d" | degradar de forma graciosa e ocultar o valor |
+| Flicker / custo de pintura em DPI alto | CPU e UX | backbuffer único, pintar só o necessário |
+
+## 7. Definição de pronto (v1.0)
+
+- Os 5 gráficos atualizam no intervalo configurado e batem com o Task Manager (±5 %).
+- Todas as metas da seção 2 foram atingidas e medidas.
+- As configurações persistem; a janela reabre no mesmo lugar, com o mesmo tamanho e as mesmas opções.
+- 24 h rodando sem vazamento de handles, GDI ou memória.
+- Um único `.exe`, sem instalador e sem dependências externas.
+
+## 8. Backlog (pós-v1)
+
+Itens levantados na entrevista e deixados de fora conscientemente:
+
+- Ícone na bandeja com mini-gráfico e minimizar para a bandeja
+- Alertas por limiar (mudança de cor ou piscar)
+- Log em CSV com rotação
+- Escolher quais discos e NICs entram no total
+- Métricas por núcleo, por disco, por interface e por GPU
+- Top N de processos por recurso
+- Modo overlay/HUD sem bordas, preso ao canto
+- Temas claro e escuro seguindo o sistema (`AppsUseLightTheme`)
+- Temperaturas (exige driver ou WMI de fabricante, o que conflita com a leveza)

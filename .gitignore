@@ -1,0 +1,19 @@
+# build
+/build/
+/out/
+*.exe
+*.obj
+*.pdb
+*.ilk
+*.res
+*.exp
+*.lib
+*.map
+
+# runtime
+rexmon.ini
+
+# editor
+.vs/
+.vscode/
+*.user
