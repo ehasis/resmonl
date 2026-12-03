@@ -19,13 +19,18 @@ Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráfi
 | Métrica | Meta | Como medir |
 |---|---|---|
 | Tamanho do `.exe` | ≤ 150 KB (stretch: ≤ 64 KB) | tamanho do arquivo |
-| Working set (RAM) | ≤ 4 MB (stretch: ≤ 2,5 MB) | Process Explorer / `Get-Process rexmon` |
-| Private bytes | ≤ 2 MB | Process Explorer |
+| **Private bytes (métrica principal)** | ≤ 2 MB | `(Get-Process rexmon).PrivateMemorySize64` |
+| Acréscimo de working set | ≤ +1,5 MB sobre a janela vazia (referência: 11,7 MB) | `(Get-Process rexmon).WorkingSet64` menos a referência |
+| Working set total | só informativo, não é meta | idem |
 | CPU média @ 1 s | ≤ 0,1 % de um núcleo | `typeperf "\Process(rexmon)\% Processor Time"` por 10 min |
 | CPU minimizado | ≈ 0 % (sem pintura) | idem |
 | Wakeups/s | 1 por intervalo, sem polling extra | Windows Performance Recorder (opcional) |
-| Dependências | nenhuma DLL fora do sistema | `dumpbin /dependents` |
+| Dependências | nenhuma DLL fora do sistema | `llvm-objdump -p build\rexmon.exe` |
 | Handles / GDI objects | estáveis ao longo de 24 h (sem vazamento) | Task Manager (colunas GDI/Handles) |
+
+> **Por que não há meta de working set total:** uma janela Win32 **vazia** já tem cerca de 11,7 MB de working set no Windows 11, quase tudo em páginas compartilhadas de user32, gdi32, DWM e text services, que o app não controla. Por isso, a métrica principal passou a ser private bytes e o working set é medido como acréscimo sobre a referência da Fase 0 (decisão do usuário, 2026-12-03).
+>
+> **Risco:** o PDH (disco e GPU) carrega DLLs e mantém instâncias por processo, o que pode consumir boa parte da folga até 2 MB. Medir na Fase 1; se estourar, a GPU passa a usar `D3DKMTQueryStatistics`.
 
 ## 3. Arquitetura
 
@@ -73,12 +78,14 @@ Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráfi
 ## 4. Fases
 
 ### Fase 0: Fundação (≈ 0,5 dia)
-- [ ] Estrutura do repositório: `src/`, `res/`, `build.bat` (+ `CMakeLists.txt` opcional)
-- [ ] Toolchain MSVC (`cl`), C11 ou C++17 "C-like" (sem exceções, sem RTTI, sem STL)
-- [ ] Flags de release: `/O1 /GL /Gy /GS- /MT` + link `/LTCG /OPT:REF /OPT:ICF /SUBSYSTEM:WINDOWS /MERGE:.rdata=.text`
-- [ ] Manifest: `PerMonitorV2` DPI-aware, common controls v6, `asInvoker`
-- [ ] Ícone `.ico` mínimo (16/32 px)
-- [ ] `git init` + `.gitignore`
+- [x] Estrutura do repositório: `src/`, `res/`, `build.bat`
+- [x] Toolchain: **LLVM-MinGW (clang + lld, UCRT)**, em C11. O MSVC não está instalado; o UCRT faz parte do sistema no Windows 10+, então continua sem DLLs externas
+- [x] Flags de release: `-Os -flto -ffunction-sections -fdata-sections -fno-unwind-tables` + link `-s --gc-sections --icf=all`
+- [x] Manifest: `PerMonitorV2` DPI-aware, common controls v6, `asInvoker`, UTF-8
+- [x] Ícone `.ico` (16/32/48 px) + `VERSIONINFO`
+- [x] `git init` + `.gitignore`
+
+**Medido (Fase 0, janela vazia):** `.exe` release com 28 KB (≈ 15 KB são o ícone); private bytes de 1,6 MB; working set de 11,7 MB, dominado por páginas compartilhadas de DLLs do sistema (é a referência do acréscimo de working set; ver §2).
 
 **Entregável:** janela vazia que abre e fecha; `.exe` medido.
 
