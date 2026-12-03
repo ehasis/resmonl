@@ -10,6 +10,7 @@ typedef struct {
     Ring     cpu, mem, disk, rx, tx, gpu;
     Sample   last;
     int      pdh_ready;  /* 0 = PDH ainda iniciando (disco/GPU mostram "…") */
+    int      pdh_off;    /* 1 = PDH desativado na configuração (disco/GPU mostram "desativado") */
     unsigned avail;      /* SAMPLE_HAS_* retornado por pdh_init */
 } Model;
 

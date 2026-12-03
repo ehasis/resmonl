@@ -75,6 +75,7 @@ void config_load(Config *c)
 
     c->topmost    = read_int(L"TopMost", 0, NULL) != 0;
     c->borderless = read_int(L"Borderless", 0, NULL) != 0;
+    c->use_pdh    = read_int(L"UsePdh", 1, NULL) != 0;
     c->opacity    = read_int(L"Opacity", 100, NULL);
     if (c->opacity < 40)  c->opacity = 40;
     if (c->opacity > 100) c->opacity = 100;
@@ -93,6 +94,7 @@ static int write_all(const Config *c)
            write_int(L"TopMost", c->topmost) &&
            write_int(L"Opacity", c->opacity) &&
            write_int(L"Borderless", c->borderless) &&
+           write_int(L"UsePdh", c->use_pdh) &&
            (!c->has_pos ||
             (write_int(L"X", c->x) && write_int(L"Y", c->y) &&
              write_int(L"W", c->w) && write_int(L"H", c->h)));

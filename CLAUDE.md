@@ -17,8 +17,9 @@ Monitor de recursos ultraleve para Windows: uma janela compacta com 5 gráficos 
 - C (ou C++ "C-like": sem exceções, sem RTTI, sem STL).
 - Uma thread de UI (mais a thread de init do PDH, que termina sozinha); zero alocação dinâmica após a inicialização (exceção: o buffer de arrays do PDH, que só cresce); objetos GDI criados uma vez (recriados só quando o DPI muda).
 - Para inspecionar a janela: `PrintWindow(hwnd, dc, 2)` via PowerShell/Add-Type (o `SetForegroundWindow` + `CopyFromScreen` captura a janela errada).
-- Para testar a UI: `mouse_event`/`keybd_event`/`SetCursorPos` via Add-Type. Menus popup não aparecem no `PrintWindow`: use `CopyFromScreen` com a janela em `TopMost=1`. Durante testes, o `buildexmon.ini` é sobrescrito: apague-o no fim.
+- Para testar a UI: `mouse_event`/`keybd_event`/`SetCursorPos` via Add-Type. Menus popup não aparecem no `PrintWindow`: use `CopyFromScreen` com a janela em `TopMost=1`. Durante testes, o `build\rexmon.ini` é sobrescrito: apague-o no fim.
 - PDH: use sempre `PdhAddEnglishCounterW`, porque os nomes de contadores são localizados (pt-BR). O PDH custa ≈ 9 MB e cerca de 2 s no init, de forma fixa (medido); foi aceito para manter o código simples.
+- `UsePdh=0` no `.ini` (ou o item de menu "Disco e GPU (PDH)") desliga o PDH. A `pdh.dll` continua importada estaticamente (é barata); o custo está no catálogo, carregado no primeiro `PdhAdd*Counter`.
 - Mantenha as coisas simples: entre otimização complexa e subir a meta, o usuário prefere subir a meta.
 - Escopo v1 = só totais agregados + configurações básicas. Itens do backlog (bandeja, alertas, CSV, métricas por processo...) **não** entram sem decisão explícita do usuário.
 
@@ -30,6 +31,7 @@ Monitor de recursos ultraleve para Windows: uma janela compacta com 5 gráficos 
 - iphlpapi no MinGW: inclua `<winsock2.h>` e `<ws2ipdef.h>` **antes** de `<iphlpapi.h>`; sem isso, `MIB_IF_ROW2`/`GetIfTable2` não aparecem.
 - Para conferir as dependências: `llvm-objdump -p build\rexmon.exe | Select-String "DLL Name"`. Só podem aparecer DLLs do sistema e `api-ms-win-crt-*`.
 - Depois de cada build relevante, meça o tamanho do `.exe` e anote no `status.md` se ele mudar significativamente.
+- Para editar docs, prefira a ferramenta Edit. Em scripts Python, `\r` dentro de strings vira um retorno de carro (já corrompeu `build\rexmon.ini`). No Bash, `cmd //c build.bat` não acha o `.bat`: compile pelo PowerShell e não encadeie edições depois de um build que pode falhar.
 - Medição de RAM: `Get-Process rexmon` (WorkingSet64 / PrivateMemorySize64). Os nomes dos contadores PDH estão em pt-BR nesta máquina.
 
 ## Convenções

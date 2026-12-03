@@ -8,6 +8,7 @@ typedef struct {
     int topmost;      /* 0/1 */
     int opacity;      /* 40..100 (%) */
     int borderless;   /* 0/1 */
+    int use_pdh;      /* 0/1: 0 = não carrega o PDH (disco e GPU ficam sem valor, economiza ≈ 9 MB) */
     int has_pos;      /* 1 se x/y/w/h vieram do .ini */
     int x, y, w, h;   /* retângulo da janela, em pixels físicos */
 } Config;

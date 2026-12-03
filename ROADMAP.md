@@ -28,6 +28,8 @@ Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráfi
 | Dependências | nenhuma DLL fora do sistema | `llvm-objdump -p build\rexmon.exe` |
 | Handles / GDI objects | estáveis ao longo de 24 h (sem vazamento) | Task Manager (colunas GDI/Handles) |
 
+> **Modo leve (`UsePdh=0`):** sem disco e GPU, o app fica em ≈ 2,0 MB de private bytes e ≈ 13 MB de working set.
+>
 > **Por que não há meta de working set total:** uma janela Win32 **vazia** já tem cerca de 11,7 MB de working set no Windows 11, quase tudo em páginas compartilhadas de user32, gdi32, DWM e text services, que o app não controla. Por isso, a métrica principal passou a ser private bytes e o working set é medido como acréscimo sobre a referência da Fase 0 (decisão do usuário, 2026-12-03).
 >
 > **Metas revistas na Fase 1 (decisão do usuário: "manter simples; pode subir a meta"):** o PDH tem um custo fixo de **≈ 9 MB de private bytes e 1,6 a 2,9 s** no primeiro `PdhAdd*Counter`, seja qual for o contador (carga do catálogo de contadores). Medido no `rexmon-probe`: private bytes de 10,8 MB e custo médio por amostra de 1,46 ms (máximo de 1,9 ms). A alternativa sem PDH (`IOCTL_DISK_PERFORMANCE` + `D3DKMTQueryStatistics`, sem cabeçalho no MinGW) foi descartada por complexidade e está no backlog.
@@ -123,14 +125,16 @@ exmon-probe.exe [amostras] [intervalo_ms]` (em vez de um modo `--console`: o app
 ### Fase 3: Configurações básicas (≈ 1 dia)
 - [x] `rexmon.ini` ao lado do `.exe`, com fallback para `%APPDATA%\rexmon\rexmon.ini` se a pasta for somente leitura
 - [x] Chaves: `Interval` (500/1000/2000/5000 ms), `TopMost` (0/1), `Opacity` (40–100 %), `X`, `Y`, `W`, `H`, `Borderless` (0/1)
+- [x] `UsePdh` (0/1, padrão 1) + item de menu "Disco e GPU (PDH)": com 0, o PDH não é carregado e os painéis de disco e GPU mostram "desativado". Medido: private bytes de 2,0 MB (contra 11,6 MB) e working set de 13,0 MB. Desligar pelo menu fecha a query, mas o catálogo só sai da memória ao reiniciar (pedido do usuário, 2026-12-03)
 - [x] Menu de contexto (botão direito) para alterar tudo, sem diálogo nem resource editor:
   - Intervalo ▸ 0,5 s / 1 s / 2 s / 5 s
   - ✓ Sempre no topo
   - Transparência ▸ 100 / 90 / 80 / 70 / 60 %
   - ✓ Sem bordas
+  - ✓ Disco e GPU (PDH)
   - Sair
 - [x] Transparência via `WS_EX_LAYERED` + `SetLayeredWindowAttributes` (o `WS_EX_LAYERED` é removido em 100 %)
-- [x] Sem bordas: `WS_POPUP`; as beiradas (6 px lógicos) redimensionam e o resto arrasta
+- [x] Sem bordas: `WS_POPUP`; as beiradas (6 px lógicos) redimensionam e o resto arrasta; o duplo clique maximiza e restaura (`WS_MAXIMIZEBOX`), limitado à área de trabalho (`WM_GETMINMAXINFO`) para não cobrir a barra de tarefas
 - [x] Botão direito: como a área cliente responde `HTCAPTION`, o clique chega como `WM_NCRBUTTONUP` e é tratado ali; na barra de título real, continua abrindo o menu de sistema
 - [x] Salvar a posição e o tamanho em `WM_EXITSIZEMOVE` e ao sair, não a cada movimento
 - [x] Validar a posição ao iniciar (`MonitorFromRect`), caso o monitor tenha sido desconectado

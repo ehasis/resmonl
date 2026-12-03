@@ -6,6 +6,7 @@
  * sozinha e avisa a janela com WM_APP_PDH_READY. Todo o resto roda na thread da UI.
  * Configurações: rexmon.ini (config.c), alteradas pelo menu do botão direito. */
 #include <windows.h>
+#include <string.h>
 #include "collect/collect.h"
 #include "config.h"
 #include "render.h"
@@ -32,6 +33,7 @@ enum {
     IDM_OPACITY  = 200,  /* + índice em OPACITIES */
     IDM_TOPMOST  = 300,
     IDM_BORDERLESS,
+    IDM_PDH,
     IDM_EXIT,
 };
 static const int INTERVALS[] = { 500, 1000, 2000, 5000 };
@@ -45,11 +47,43 @@ static HDC     back_dc;
 static HBITMAP back_bmp, back_old;
 static int     back_w, back_h;
 
+static int     pdh_loading;  /* thread de init em andamento */
+
 static DWORD WINAPI pdh_thread(LPVOID param)
 {
     unsigned avail = pdh_init();
     PostMessageW((HWND)param, WM_APP_PDH_READY, (WPARAM)avail, 0);
     return 0;
+}
+
+/* ---------- PDH liga/desliga (UsePdh) ---------- */
+
+static void pdh_start(HWND hwnd)
+{
+    model.pdh_off = 0;
+    if (model.pdh_ready || pdh_loading)
+        return;
+    HANDLE t = CreateThread(NULL, 64 * 1024, pdh_thread, hwnd,
+                            STACK_SIZE_PARAM_IS_A_RESERVATION, NULL);
+    if (t) {
+        CloseHandle(t);
+        pdh_loading = 1;
+    }
+}
+
+/* Fecha a query. A pdh.dll e o catálogo de contadores continuam carregados até
+ * o processo sair: a economia de memória só vem por completo ao reiniciar. */
+static void pdh_stop(void)
+{
+    model.pdh_off = 1;
+    if (model.pdh_ready) {
+        pdh_shutdown();
+        model.pdh_ready = 0;
+        model.avail = 0;
+    }
+    /* Se a thread de init ainda roda, WM_APP_PDH_READY fecha a query ao chegar. */
+    memset(&model.disk, 0, sizeof model.disk);
+    memset(&model.gpu, 0, sizeof model.gpu);
 }
 
 /* ---------- backbuffer ---------- */
@@ -154,6 +188,8 @@ static void show_menu(HWND hwnd, int x, int y)
     AppendMenuW(m, MF_STRING | (cfg.topmost ? MF_CHECKED : 0), IDM_TOPMOST, L"Sempre no topo");
     AppendMenuW(m, MF_STRING | (cfg.borderless ? MF_CHECKED : 0), IDM_BORDERLESS, L"Sem bordas");
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
+    AppendMenuW(m, MF_STRING | (cfg.use_pdh ? MF_CHECKED : 0), IDM_PDH, L"Disco e GPU (PDH)");
+    AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     AppendMenuW(m, MF_STRING, IDM_EXIT, L"Sair");
 
     int cmd = (int)TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON, x, y, 0, hwnd, NULL);
@@ -171,6 +207,13 @@ static void show_menu(HWND hwnd, int x, int y)
     } else if (cmd == IDM_BORDERLESS) {
         cfg.borderless = !cfg.borderless;
         apply_borderless(hwnd);
+    } else if (cmd == IDM_PDH) {
+        cfg.use_pdh = !cfg.use_pdh;
+        if (cfg.use_pdh)
+            pdh_start(hwnd);
+        else
+            pdh_stop();
+        InvalidateRect(hwnd, NULL, FALSE);
     } else if (cmd == IDM_EXIT) {
         DestroyWindow(hwnd);
         return;
@@ -234,16 +277,21 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     case WM_CREATE: {
         render_init(GetDpiForWindow(hwnd));
         collect_init();
-        HANDLE t = CreateThread(NULL, 64 * 1024, pdh_thread, hwnd,
-                                STACK_SIZE_PARAM_IS_A_RESERVATION, NULL);
-        if (t)
-            CloseHandle(t);
+        if (cfg.use_pdh)
+            pdh_start(hwnd);
+        else
+            model.pdh_off = 1;
         apply_opacity(hwnd);
         apply_timer(hwnd);
         on_tick(hwnd);
         return 0;
     }
     case WM_APP_PDH_READY:
+        pdh_loading = 0;
+        if (!cfg.use_pdh) {  /* desativado enquanto a thread carregava */
+            pdh_shutdown();
+            return 0;
+        }
         model.avail = (unsigned)wp;
         model.pdh_ready = 1;
         return 0;
@@ -342,7 +390,7 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         save_pos(hwnd);
         KillTimer(hwnd, TIMER_ID);
         if (model.pdh_ready)  /* se a thread de init ainda roda, o SO limpa na saída */
-            collect_shutdown();
+            pdh_shutdown();
         back_free();
         render_free();
         PostQuitMessage(0);
