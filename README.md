@@ -1,0 +1,154 @@
+# rexmon
+
+Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráficos ao vivo (CPU, memória, disco, rede e GPU). É escrito em C, só com Win32 + GDI, sem frameworks nem DLLs externas: um único `.exe` de cerca de 50 KB.
+
+## O que ele mostra
+
+| Painel | Valor | De onde vem |
+|---|---|---|
+| **CPU** | % de uso total | `GetSystemTimes` |
+| **Memória** | % em uso · GB usados / total · commit / limite de commit | `GlobalMemoryStatusEx` |
+| **Disco** | taxa de leitura + escrita · % de tempo ativo (discos internos) | `IOCTL_DISK_PERFORMANCE` |
+| **Rede** | recebido (área) e enviado (linha) das interfaces físicas | `GetIfTable2` |
+| **GPU** | % de uso (máximo entre engines) · VRAM dedicada | PDH (desligado por padrão) |
+
+Os gráficos guardam as últimas 120 amostras. Todos os valores são totais agregados: não há detalhamento por núcleo, por disco ou por processo.
+
+### Alerta de memória
+
+O painel de memória ganha uma borda colorida quando a máquina se aproxima do limite:
+
+- **Borda amarela (atenção)** e **borda vermelha (crítico)**. No crítico, o trecho do valor que disparou o alerta também fica em vermelho.
+- Dois sinais são acompanhados, e vale o pior dos dois:
+  - **Commit / limite de commit** (padrão: 80 % e 90 %). É o risco de *faltar* memória: o limite é a RAM somada ao arquivo de paginação.
+  - **RAM física em uso** (padrão: 90 % e 95 %). É o risco de *lentidão*, porque o Windows passa a comprimir memória e a paginar para o disco.
+- O alerta só apaga quando o valor recua 5 pontos abaixo da linha, para não ficar piscando.
+
+Ter o commit acima da RAM física é normal: os programas reservam mais memória do que usam de fato. O que importa é a distância até o limite.
+
+### Leveza
+
+Valores medidos no Windows 11, com intervalo de 1 s:
+
+| Métrica | Sem GPU (padrão) | Com GPU (PDH) |
+|---|---|---|
+| Private bytes | ≈ 1,5 MB | ≈ 10,7 MB |
+| Working set | ≈ 8 MB | ≈ 18 MB |
+| CPU | ≈ 0,2 % de um núcleo com a janela visível; menos minimizada | |
+
+O PDH, a API de contadores de desempenho do Windows, custa cerca de 9 MB e 2 s na inicialização. Por isso, o painel da GPU vem desligado.
+
+## Uso
+
+1. Execute o `rexmon.exe`. Não há instalador nem dependências.
+2. Para mover a janela, arraste por qualquer ponto. No modo sem bordas, as beiradas redimensionam e o duplo clique maximiza.
+3. O **botão direito** abre o menu:
+   - **Intervalo:** 0,5 s, 1 s, 2 s ou 5 s
+   - **Transparência:** de 100 % a 60 %
+   - **Sempre no topo**
+   - **Sem bordas**
+   - **GPU (PDH):** liga ou desliga o painel da GPU. A memória do PDH só é liberada ao reiniciar o app
+   - **Restaurar padrões...:** volta as opções, os limites do alerta e o tamanho da janela ao padrão, mantendo a posição
+   - **Sair**
+
+### Configurações (`rexmon.ini`)
+
+As opções do menu, a posição e o tamanho da janela são salvos em `rexmon.ini`:
+
+- Se já existir um `rexmon.ini` na pasta do `.exe` (mesmo vazio), ele é usado. É o **modo portátil**: crie um arquivo vazio com esse nome ao lado do `.exe` para ativá-lo.
+- Senão, o app usa `%APPDATA%\rexmon\rexmon.ini`.
+
+Os limites do alerta de memória só podem ser ajustados editando o arquivo. Edite com o rexmon fechado, porque ele regrava o `.ini` ao sair.
+
+| Chave | Padrão | Descrição |
+|---|---|---|
+| `Interval` | `1000` | Intervalo entre amostras, em ms: 500, 1000, 2000 ou 5000 |
+| `TopMost` | `0` | Sempre no topo (0/1) |
+| `Opacity` | `100` | Opacidade, de 40 a 100 (%) |
+| `Borderless` | `1` | Janela sem bordas (0/1) |
+| `UsePdh` | `0` | Painel da GPU via PDH (0/1) |
+| `CommitWarn` / `CommitCrit` | `80` / `90` | Alerta de commit, em % do limite de commit |
+| `RamWarn` / `RamCrit` | `90` / `95` | Alerta de RAM física em uso, em % |
+| `MemHysteresis` | `5` | Quantos pontos o valor precisa recuar para o alerta apagar (0 a 20) |
+| `X`, `Y`, `W`, `H` | — | Posição e tamanho da janela, em pixels |
+
+Valores fora da faixa voltam ao padrão.
+
+### Requisitos
+
+- Windows 10 1809 ou mais recente, ou Windows 11, em 64 bits.
+
+## Como compilar
+
+### Ferramentas necessárias
+
+| Ferramenta | Para quê | Link |
+|---|---|---|
+| **LLVM-MinGW (variante UCRT)** | Compilador `clang`, linker `lld` e `windres` (compila o ícone e o manifesto) | <https://github.com/mstorsjo/llvm-mingw> |
+| Git (opcional) | Clonar o repositório | <https://git-scm.com/download/win> |
+
+Não é preciso ter o Visual Studio nem o Windows SDK: o LLVM-MinGW já traz os cabeçalhos e as bibliotecas do Win32.
+
+### Instalação do LLVM-MinGW
+
+**Opção 1: winget (recomendada)**
+
+```powershell
+winget install MartinStorsjo.LLVM-MinGW.UCRT
+```
+
+O winget coloca a pasta `bin` do pacote no `PATH`. Depois, abra um **novo** terminal para que o `PATH` seja recarregado.
+
+**Opção 2: manual**
+
+1. Na página de [releases](https://github.com/mstorsjo/llvm-mingw/releases), baixe o arquivo `llvm-mingw-<versão>-ucrt-x86_64.zip`.
+2. Extraia, por exemplo, em `C:\llvm-mingw`.
+3. Adicione `C:\llvm-mingw\bin` ao `PATH` do usuário (Configurações → Sistema → Sobre → Configurações avançadas do sistema → Variáveis de Ambiente).
+4. Abra um novo terminal.
+
+**Para conferir a instalação:**
+
+```powershell
+clang --version
+windres --version
+```
+
+### Compilação
+
+Na pasta do projeto, pelo Prompt de Comando ou pelo PowerShell:
+
+```bat
+build.bat            :: release (padrão): build\rexmon.exe, otimizado para tamanho
+build.bat debug      :: debug: build\rexmon.exe sem otimização + build\rexmon.pdb
+build.bat probe      :: ferramenta de console: build\rexmon-probe.exe
+```
+
+Pelo PowerShell, fora da pasta do projeto, use o caminho completo, por exemplo `cmd /c C:\caminho\rexmon\build.bat`.
+
+O `rexmon-probe.exe` é uma ferramenta de diagnóstico. Ele imprime as amostras no console, o custo de cada coletor em microssegundos e a memória usada. Também lista os discos físicos e diz quais entram no total:
+
+```bat
+build\rexmon-probe.exe [amostras] [intervalo_ms] [nopdh]
+```
+
+### Para conferir o resultado
+
+O `.exe` só deve depender de DLLs do sistema e do UCRT (`api-ms-win-crt-*`, que faz parte do Windows 10 e 11):
+
+```powershell
+llvm-objdump -p build\rexmon.exe | Select-String "DLL Name"
+```
+
+## Estrutura do código
+
+```
+build.bat            script de build (release, debug, probe)
+res/                 ícone, manifesto (DPI per-monitor v2) e .rc
+src/main.c           janela, menu, timer e configurações aplicadas
+src/render.c         desenho dos painéis com GDI (backbuffer, sem alocação por quadro)
+src/config.c         leitura e gravação do rexmon.ini
+src/ring.h           buffers circulares das séries (memória estática)
+src/collect/         coletores: cpu, mem, disk, net e pdh (GPU)
+src/probe.c          ferramenta de console rexmon-probe
+ROADMAP.md           escopo, decisões, metas de leveza e fases
+```

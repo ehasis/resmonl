@@ -166,7 +166,7 @@ exmon.ini`. `.exe` com 44 KB.
 **Entregável:** release candidate dentro das metas.
 
 ### Fase 5: Release (≈ 0,5 dia)
-- [ ] `README.md`: uso, prints, métricas medidas e limitações
+- [~] `README.md`: uso, configurações, métricas e como compilar (2026-12-03); faltam os prints
 - [ ] Versionamento (`VERSIONINFO` no `.rc`)
 - [ ] Assinatura de código (opcional) e hash SHA-256 publicado
 - [ ] Distribuição: `.exe` portátil único (+ `.zip`)
