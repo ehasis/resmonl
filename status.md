@@ -5,15 +5,16 @@
 **Fase atual:** 4, Endurecimento e otimização (`ROADMAP.md` §4), em andamento
 
 ## Feito nesta rodada
-- Menu: "Iniciar com o Windows" (`src/autostart.c`): valor `rexmon` em `HKCU\...\CurrentVersion\Run`, sem admin. Marcado só se apontar para este `.exe` e não estiver "Desabilitado" no Gerenciador de Tarefas (`StartupApproved\Run`); ao marcar, limpa esse "Desabilitado"
-- Testado pelo menu: ligar, desligar e religar depois de desabilitado no Task Manager (registro conferido a cada passo; estado final: desligado)
-- `-ladvapi32` (a DLL já era carregada pelo processo: sem custo de RAM). `.exe` com 50 KB
-- README e ROADMAP (decisão 7) atualizados
+- Bug: a janela abriu invisível numa sessão remota (posição salva em X=-435, W=436, de um monitor desligado; o `MonitorFromRect` aceitava 1 px visível)
+- Correção (`fit_to_monitor` em `main.c`): se menos da metade da largura ou da altura cair na área de trabalho do monitor mais próximo, a janela é trazida para dentro dele (encolhe se não couber). Vale ao abrir e no `WM_DISPLAYCHANGE`, com o app aberto
+- Testado: posição real problemática → abriu em 0,0; janela jogada para fora + `WM_DISPLAYCHANGE` → voltou; mais da metade visível → não mexe
+- `.ini` do usuário (`%APPDATA%`) ficou com X=0, Y=0 (backup da posição antiga no scratchpad da sessão)
+- Na rodada anterior: menu "Iniciar com o Windows" (registro `Run`). `.exe` com 51 KB
 
 ## Próximo passo
 1. Fase 4: teste de 24 h (handles/GDI/RAM), medição de CPU por 10 min (com e sem PDH), casos de borda (suspensão, NIC/disco USB entrando/saindo, sem GPU)
-2. Testar com DPI ≠ 100 % e com mudança de monitor (inclui a espessura da borda de alerta)
-3. Confirmar num logon real que o rexmon abre sozinho com o item marcado
+2. Testar com DPI ≠ 100 % e com mudança de monitor real (reconectar o segundo monitor; sessão remota abrindo e fechando)
+3. Confirmar num logon real que o rexmon abre sozinho com "Iniciar com o Windows" marcado
 
 ## Pendências / bloqueios
 - Usuário: conferir os valores contra o Task Manager (±5 %), incluindo o commit ("Confirmada" na aba Memória)

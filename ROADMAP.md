@@ -142,7 +142,7 @@ exmon-probe.exe [amostras] [intervalo_ms]` (em vez de um modo `--console`: o app
 - [x] Sem bordas: `WS_POPUP`; as beiradas (6 px lógicos) redimensionam e o resto arrasta; o duplo clique maximiza e restaura (`WS_MAXIMIZEBOX`), limitado à área de trabalho (`WM_GETMINMAXINFO`) para não cobrir a barra de tarefas
 - [x] Botão direito: como a área cliente responde `HTCAPTION`, o clique chega como `WM_NCRBUTTONUP` e é tratado ali; na barra de título real, continua abrindo o menu de sistema
 - [x] Salvar a posição e o tamanho em `WM_EXITSIZEMOVE` e ao sair, não a cada movimento
-- [x] Validar a posição ao iniciar (`MonitorFromRect`), caso o monitor tenha sido desconectado
+- [x] Validar a posição ao iniciar, caso o monitor tenha sido desconectado. Desde 2026-12-04 (`fit_to_monitor`): se menos da metade da largura ou da altura cair na área de trabalho do monitor mais próximo, a janela é trazida para dentro dele (encolhendo se não couber). Antes, o `MonitorFromRect` aceitava 1 px visível: a janela abriu invisível numa sessão remota com um monitor só. O mesmo vale em tempo real, no `WM_DISPLAYCHANGE`
 
 - [x] Alerta de memória (pior dos dois sinais, com histerese de `MemHysteresis` = 5 pontos para não piscar):
   - commit / limite: atenção ≥ `CommitWarn` (80 %), crítico ≥ `CommitCrit` (90 %): risco de faltar memória

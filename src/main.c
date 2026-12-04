@@ -149,6 +149,33 @@ static void apply_borderless(HWND hwnd)
                  SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
+/* Garante que a janela esteja visível: se menos da metade da largura ou da
+ * altura cair na área de trabalho do monitor mais próximo (monitor desligado,
+ * sessão remota com uma tela só...), traz o retângulo para dentro dele,
+ * encolhendo se não couber. Devolve 1 se mudou. */
+static int fit_to_monitor(RECT *r)
+{
+    MONITORINFO mi;
+    mi.cbSize = sizeof mi;
+    if (!GetMonitorInfoW(MonitorFromRect(r, MONITOR_DEFAULTTONEAREST), &mi))
+        return 0;
+    const RECT *wa = &mi.rcWork;
+    int w = r->right - r->left, h = r->bottom - r->top;
+    RECT vis;
+    if (IntersectRect(&vis, r, wa) &&
+        (vis.right - vis.left) * 2 >= w && (vis.bottom - vis.top) * 2 >= h)
+        return 0;
+    if (w > wa->right - wa->left) w = wa->right - wa->left;
+    if (h > wa->bottom - wa->top) h = wa->bottom - wa->top;
+    int x = r->left, y = r->top;
+    if (x < wa->left)      x = wa->left;
+    if (x + w > wa->right) x = wa->right - w;
+    if (y < wa->top)       y = wa->top;
+    if (y + h > wa->bottom) y = wa->bottom - h;
+    SetRect(r, x, y, x + w, y + h);
+    return 1;
+}
+
 /* Guarda o retângulo atual (só no estado normal: minimizada/maximizada não conta). */
 static void save_pos(HWND hwnd)
 {
@@ -436,6 +463,18 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         return 0;
     }
 
+    case WM_DISPLAYCHANGE: {
+        /* Monitor removido, resolução nova ou sessão remota: se a janela ficou
+         * fora da tela, traz de volta (e grava a posição nova). */
+        RECT r;
+        if (!IsIconic(hwnd) && !IsZoomed(hwnd) && GetWindowRect(hwnd, &r) && fit_to_monitor(&r)) {
+            SetWindowPos(hwnd, NULL, r.left, r.top, r.right - r.left, r.bottom - r.top,
+                         SWP_NOZORDER | SWP_NOACTIVATE);
+            save_pos(hwnd);
+        }
+        break;
+    }
+
     case WM_DPICHANGED: {
         /* O Windows sugere o novo retângulo já escalado para o DPI do monitor. */
         const RECT *r = (const RECT *)lp;
@@ -481,14 +520,16 @@ int WINAPI wWinMain(HINSTANCE hinst, HINSTANCE hprev, PWSTR cmdline, int show)
     if (!RegisterClassExW(&wc))
         return 1;
 
-    /* Posição salva, desde que ainda caia num monitor conectado. */
+    /* Posição salva, trazida para dentro do monitor mais próximo se tiver
+     * ficado fora da tela (ex.: o monitor onde ela estava foi desconectado). */
     int x = CW_USEDEFAULT, y = CW_USEDEFAULT, w, h;
-    RECT saved = { cfg.x, cfg.y, cfg.x + cfg.w, cfg.y + cfg.h };
-    if (cfg.has_pos && MonitorFromRect(&saved, MONITOR_DEFAULTTONULL)) {
-        x = cfg.x;
-        y = cfg.y;
-        w = cfg.w;
-        h = cfg.h;
+    if (cfg.has_pos) {
+        RECT saved = { cfg.x, cfg.y, cfg.x + cfg.w, cfg.y + cfg.h };
+        fit_to_monitor(&saved);
+        x = saved.left;
+        y = saved.top;
+        w = saved.right - saved.left;
+        h = saved.bottom - saved.top;
     } else {
         UINT dpi = GetDpiForSystem();
         w = MulDiv(DEF_W, (int)dpi, 96);
