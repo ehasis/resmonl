@@ -317,17 +317,20 @@ static void show_menu(HWND hwnd, int x, int y)
     CheckMenuRadioItem(ml, IDM_LANG, IDM_LANG + UI_LANG_COUNT - 1, IDM_LANG + cfg.lang,
                        MF_BYCOMMAND);
 
-    AppendMenuW(m, MF_POPUP, (UINT_PTR)mi, tr(S_MENU_INTERVAL));
-    AppendMenuW(m, MF_POPUP, (UINT_PTR)mo, tr(S_MENU_OPACITY));
+    /* Grupos: janela, dados, integração com o Windows, app, Sair. Em cada
+     * grupo, os itens marcáveis vêm antes do submenu. */
     AppendMenuW(m, MF_STRING | (cfg.topmost ? MF_CHECKED : 0), IDM_TOPMOST, tr(S_MENU_TOPMOST));
     AppendMenuW(m, MF_STRING | (cfg.borderless ? MF_CHECKED : 0), IDM_BORDERLESS,
                 tr(S_MENU_BORDERLESS));
+    AppendMenuW(m, MF_POPUP, (UINT_PTR)mo, tr(S_MENU_OPACITY));
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     AppendMenuW(m, MF_STRING | (cfg.use_pdh ? MF_CHECKED : 0), IDM_PDH, tr(S_MENU_GPU));
-    AppendMenuW(m, MF_STRING | (cfg.tray ? MF_CHECKED : 0), IDM_TRAY, tr(S_MENU_TRAY));
+    AppendMenuW(m, MF_POPUP, (UINT_PTR)mi, tr(S_MENU_INTERVAL));
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
+    AppendMenuW(m, MF_STRING | (cfg.tray ? MF_CHECKED : 0), IDM_TRAY, tr(S_MENU_TRAY));
     AppendMenuW(m, MF_STRING | (autostart_enabled() ? MF_CHECKED : 0), IDM_AUTOSTART,
                 tr(S_MENU_AUTOSTART));
+    AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     AppendMenuW(m, MF_POPUP, (UINT_PTR)ml, tr(S_MENU_LANGUAGE));
     AppendMenuW(m, MF_STRING, IDM_RESET, tr(S_MENU_RESET));
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);

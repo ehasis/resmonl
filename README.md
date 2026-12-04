@@ -52,12 +52,12 @@ O PDH, a API de contadores de desempenho do Windows, custa cerca de 9 MB e 2 s n
 
 1. Execute o `resmonl.exe`. Não há instalador nem dependências.
 2. Para mover a janela, arraste por qualquer ponto. No modo sem bordas, as beiradas redimensionam e o duplo clique maximiza.
-3. O **botão direito** abre o menu:
-   - **Intervalo:** 0,5 s, 1 s, 2 s ou 5 s
-   - **Transparência:** de 100 % a 60 %
+3. O **botão direito** abre o menu, em grupos (janela, dados, integração com o Windows, app):
    - **Sempre no topo**
    - **Sem bordas**
+   - **Transparência:** de 100 % a 60 %
    - **Mostrar GPU:** liga ou desliga o painel da GPU, que usa o PDH do Windows e custa cerca de 9 MB de memória. Desligado, o card some e os outros cards ficam mais altos; o tamanho da janela não muda. A memória do PDH só é liberada ao reiniciar o app
+   - **Intervalo:** 0,5 s, 1 s, 2 s ou 5 s
    - **Ícone na bandeja:** liga ou desliga o ícone com as barras de CPU, memória e disco. Ao desligar, a janela oculta pelo ícone volta a aparecer
    - **Iniciar com o Windows:** abre o resmonl ao entrar no Windows (registro `Run` do usuário, sem precisar de administrador). Se o `.exe` mudar de pasta, marque de novo
    - **Idioma:** automático (segue o idioma do Windows; inglês se ele não for um dos suportados), português, inglês, espanhol, alemão, francês ou italiano. A troca vale na hora
