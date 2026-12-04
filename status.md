@@ -5,11 +5,10 @@
 **Fase atual:** 4, Endurecimento e otimização (`ROADMAP.md` §4), em andamento
 
 ## Feito nesta rodada
-- Bug: a janela abriu invisível numa sessão remota (posição salva em X=-435, W=436, de um monitor desligado; o `MonitorFromRect` aceitava 1 px visível)
-- Correção (`fit_to_monitor` em `main.c`): se menos da metade da largura ou da altura cair na área de trabalho do monitor mais próximo, a janela é trazida para dentro dele (encolhe se não couber). Vale ao abrir e no `WM_DISPLAYCHANGE`, com o app aberto
-- Testado: posição real problemática → abriu em 0,0; janela jogada para fora + `WM_DISPLAYCHANGE` → voltou; mais da metade visível → não mexe
-- `.ini` do usuário (`%APPDATA%`) ficou com X=0, Y=0 (backup da posição antiga no scratchpad da sessão)
-- Na rodada anterior: menu "Iniciar com o Windows" (registro `Run`). `.exe` com 51 KB
+- GPU desativada (`UsePdh=0`): o card some (`render_panels` conta 4). Ao alternar "GPU (PDH)" no menu, a altura da janela muda na proporção 4 ↔ 5 painéis, mantendo a altura de cada card (`resize_for_panels` em `main.c`)
+- Tamanho padrão proporcional: 300×420 com GPU, 300×337 sem (padrão). "Restaurar padrões" usa o mesmo cálculo
+- Testado: 502 → 626 → 502 px ao ligar e desligar a GPU; padrão sem GPU = 337 px; capturas conferidas
+- Rodada anterior: janela fora da tela volta ao monitor mais próximo (ao abrir e no `WM_DISPLAYCHANGE`). `.exe` com 51 KB
 
 ## Próximo passo
 1. Fase 4: teste de 24 h (handles/GDI/RAM), medição de CPU por 10 min (com e sem PDH), casos de borda (suspensão, NIC/disco USB entrando/saindo, sem GPU)

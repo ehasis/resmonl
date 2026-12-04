@@ -16,6 +16,11 @@ typedef struct {
     int      commit_level;
 } Model;
 
+#define PANEL_PAD 6  /* margem entre painéis e nas bordas, em px lógicos */
+
+/* Painéis visíveis: sem o PDH (GPU desativada), o card da GPU some. */
+static inline int render_panels(const Model *m) { return m->pdh_off ? 4 : 5; }
+
 void render_init(UINT dpi);   /* (re)cria fontes, canetas e pincéis para o DPI */
 void render_free(void);
 void render_paint(HDC dc, const RECT *rc, const Model *m);

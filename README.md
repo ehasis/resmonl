@@ -47,7 +47,7 @@ O PDH, a API de contadores de desempenho do Windows, custa cerca de 9 MB e 2 s n
    - **Transparência:** de 100 % a 60 %
    - **Sempre no topo**
    - **Sem bordas**
-   - **GPU (PDH):** liga ou desliga o painel da GPU. A memória do PDH só é liberada ao reiniciar o app
+   - **GPU (PDH):** liga ou desliga o painel da GPU. Desligado, o card some e a janela encolhe na mesma proporção. A memória do PDH só é liberada ao reiniciar o app
    - **Iniciar com o Windows:** abre o rexmon ao entrar no Windows (registro `Run` do usuário, sem precisar de administrador). Se o `.exe` mudar de pasta, marque de novo
    - **Restaurar padrões...:** volta as opções, os limites do alerta e o tamanho da janela ao padrão, mantendo a posição
    - **Sair**

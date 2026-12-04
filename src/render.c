@@ -243,8 +243,8 @@ void render_paint(HDC dc, const RECT *rc, const Model *m)
     FillRect(dc, rc, br_bg);
     SetBkMode(dc, TRANSPARENT);
 
-    int pad = S(6);
-    int ph = (rc->bottom - rc->top - pad) / 5;
+    int pad = S(PANEL_PAD);
+    int ph = (rc->bottom - rc->top - pad) / render_panels(m);
     RECT p = { rc->left + pad, rc->top + pad, rc->right - pad, 0 };
 #define NEXT() (p.bottom = p.top + ph - pad)
 #define ADVANCE() (p.top += ph)
@@ -293,20 +293,20 @@ void render_paint(HDC dc, const RECT *rc, const Model *m)
                scale_of(&m->rx, &m->tx, NET_FLOOR));
     ADVANCE();
 
-    /* GPU */
-    NEXT();
-    if (m->pdh_off) {
-        draw_panel(dc, p, L"GPU", C_GPU, L"desativado", NULL, 0, NULL, 0, 1.0f);
-    } else if (!m->pdh_ready) {
-        draw_panel(dc, p, L"GPU", C_GPU, L"…", NULL, 0, NULL, 0, 1.0f);
-    } else if (!(m->avail & SAMPLE_HAS_GPU)) {
-        draw_panel(dc, p, L"GPU", C_GPU, L"n/d", NULL, 0, NULL, 0, 1.0f);
-    } else {
-        if (m->avail & SAMPLE_HAS_VRAM)
-            _snwprintf(v, 64, L"%.0f%%  ·  %.1f GB", s->gpu_pct, s->vram_used / GB);
-        else
-            _snwprintf(v, 64, L"%.0f%%", s->gpu_pct);
-        draw_panel(dc, p, L"GPU", C_GPU, v, &m->gpu, C_GPU, NULL, 0, 100.0f);
+    /* GPU: sem card quando o PDH está desativado (render_panels conta 4). */
+    if (!m->pdh_off) {
+        NEXT();
+        if (!m->pdh_ready) {
+            draw_panel(dc, p, L"GPU", C_GPU, L"…", NULL, 0, NULL, 0, 1.0f);
+        } else if (!(m->avail & SAMPLE_HAS_GPU)) {
+            draw_panel(dc, p, L"GPU", C_GPU, L"n/d", NULL, 0, NULL, 0, 1.0f);
+        } else {
+            if (m->avail & SAMPLE_HAS_VRAM)
+                _snwprintf(v, 64, L"%.0f%%  ·  %.1f GB", s->gpu_pct, s->vram_used / GB);
+            else
+                _snwprintf(v, 64, L"%.0f%%", s->gpu_pct);
+            draw_panel(dc, p, L"GPU", C_GPU, v, &m->gpu, C_GPU, NULL, 0, 100.0f);
+        }
     }
 #undef NEXT
 #undef ADVANCE
