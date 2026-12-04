@@ -140,8 +140,8 @@ exmon-probe.exe [amostras] [intervalo_ms]` (em vez de um modo `--console`: o app
   - ✓ Ícone na bandeja
   - ✓ Iniciar com o Windows (registro `Run` do usuário; marcado só se apontar para este `.exe` e não estiver desabilitado no Gerenciador de Tarefas; ao marcar, limpa esse "Desabilitado". Não é afetado por "Restaurar padrões")
   - Idioma ▸ Automático / Deutsch / English / Español / Français / Italiano / Português (nomes nativos em ordem alfabética)
-  - Sobre...: caixa com nome, versão, autor, licença (MIT) e data da compilação (`__DATE__`, em aaaa-mm-dd), nos 6 idiomas (pedido do usuário, 2026-12-04)
   - Restaurar padrões... (com confirmação): volta todas as opções, os limites do alerta e o tamanho da janela ao padrão, mantendo a posição
+  - Sobre...: caixa com nome, versão, autor, licença (MIT) e data da compilação (`__DATE__`, em aaaa-mm-dd), nos 6 idiomas (pedido do usuário, 2026-12-04)
   - Sair
 - [x] Transparência via `WS_EX_LAYERED` + `SetLayeredWindowAttributes` (o `WS_EX_LAYERED` é removido em 100 %)
 - [x] Sem bordas: `WS_POPUP`; as beiradas (6 px lógicos) redimensionam e o resto arrasta; o duplo clique maximiza e restaura (`WS_MAXIMIZEBOX`), limitado à área de trabalho (`WM_GETMINMAXINFO`) para não cobrir a barra de tarefas
