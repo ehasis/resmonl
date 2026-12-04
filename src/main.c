@@ -323,7 +323,7 @@ static void show_menu(HWND hwnd, int x, int y)
     AppendMenuW(m, MF_STRING | (cfg.borderless ? MF_CHECKED : 0), IDM_BORDERLESS,
                 tr(S_MENU_BORDERLESS));
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
-    AppendMenuW(m, MF_STRING | (cfg.use_pdh ? MF_CHECKED : 0), IDM_PDH, L"GPU (PDH)");
+    AppendMenuW(m, MF_STRING | (cfg.use_pdh ? MF_CHECKED : 0), IDM_PDH, tr(S_MENU_GPU));
     AppendMenuW(m, MF_STRING | (cfg.tray ? MF_CHECKED : 0), IDM_TRAY, tr(S_MENU_TRAY));
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     AppendMenuW(m, MF_STRING | (autostart_enabled() ? MF_CHECKED : 0), IDM_AUTOSTART,

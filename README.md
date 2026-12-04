@@ -57,7 +57,7 @@ O PDH, a API de contadores de desempenho do Windows, custa cerca de 9 MB e 2 s n
    - **Transparência:** de 100 % a 60 %
    - **Sempre no topo**
    - **Sem bordas**
-   - **GPU (PDH):** liga ou desliga o painel da GPU. Desligado, o card some e os outros cards ficam mais altos; o tamanho da janela não muda. A memória do PDH só é liberada ao reiniciar o app
+   - **Mostrar GPU:** liga ou desliga o painel da GPU, que usa o PDH do Windows e custa cerca de 9 MB de memória. Desligado, o card some e os outros cards ficam mais altos; o tamanho da janela não muda. A memória do PDH só é liberada ao reiniciar o app
    - **Ícone na bandeja:** liga ou desliga o ícone com as barras de CPU, memória e disco. Ao desligar, a janela oculta pelo ícone volta a aparecer
    - **Iniciar com o Windows:** abre o resmonl ao entrar no Windows (registro `Run` do usuário, sem precisar de administrador). Se o `.exe` mudar de pasta, marque de novo
    - **Idioma:** automático (segue o idioma do Windows; inglês se ele não for um dos suportados), português, inglês, espanhol, alemão, francês ou italiano. A troca vale na hora

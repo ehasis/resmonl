@@ -22,6 +22,7 @@ typedef enum {
     S_MENU_OPACITY,
     S_MENU_TOPMOST,
     S_MENU_BORDERLESS,
+    S_MENU_GPU,
     S_MENU_TRAY,
     S_MENU_AUTOSTART,
     S_MENU_LANGUAGE,

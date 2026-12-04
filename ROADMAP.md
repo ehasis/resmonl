@@ -130,13 +130,13 @@ exmon-probe.exe [amostras] [intervalo_ms]` (em vez de um modo `--console`: o app
 ### Fase 3: Configurações básicas (≈ 1 dia)
 - [x] `resmonl.ini`: se já existir um ao lado do `.exe` (mesmo vazio), ele é usado (modo portátil), com fallback para o `%APPDATA%` se a pasta for somente leitura. Senão, usa `%APPDATA%\resmonl\resmonl.ini`: o app nunca cria o `.ini` na pasta do `.exe` (pedido do usuário, 2026-12-03)
 - [x] Chaves: `Interval` (500/1000/2000/5000 ms), `TopMost` (0/1), `Opacity` (40–100 %), `X`, `Y`, `W`, `H`, `Borderless` (0/1, padrão 1)
-- [x] `UsePdh` (0/1, padrão 0 desde 2026-12-03) + item de menu "GPU (PDH)": com 0, o PDH não é carregado e o card da GPU some (desde 2026-12-04; antes mostrava "desativado"). O tamanho da janela nunca muda: os 4 ou 5 cards dividem a altura disponível (decisão do usuário, 2026-12-04) (o disco continua funcionando via IOCTL). Medido: private bytes de 2,0 MB (contra 11,6 MB) e working set de 13,0 MB. Desligar pelo menu fecha a query, mas o catálogo só sai da memória ao reiniciar (pedido do usuário, 2026-12-03)
+- [x] `UsePdh` (0/1, padrão 0 desde 2026-12-03) + item de menu "Mostrar GPU" (antes "GPU (PDH)"; renomeado em 2026-12-04 porque "PDH" não diz nada ao usuário): com 0, o PDH não é carregado e o card da GPU some (desde 2026-12-04; antes mostrava "desativado"). O tamanho da janela nunca muda: os 4 ou 5 cards dividem a altura disponível (decisão do usuário, 2026-12-04) (o disco continua funcionando via IOCTL). Medido: private bytes de 2,0 MB (contra 11,6 MB) e working set de 13,0 MB. Desligar pelo menu fecha a query, mas o catálogo só sai da memória ao reiniciar (pedido do usuário, 2026-12-03)
 - [x] Menu de contexto (botão direito) para alterar tudo, sem diálogo nem resource editor:
   - Intervalo ▸ 0,5 s / 1 s / 2 s / 5 s
   - ✓ Sempre no topo
   - Transparência ▸ 100 / 90 / 80 / 70 / 60 %
   - ✓ Sem bordas
-  - ✓ GPU (PDH)
+  - ✓ Mostrar GPU
   - ✓ Iniciar com o Windows (registro `Run` do usuário; marcado só se apontar para este `.exe` e não estiver desabilitado no Gerenciador de Tarefas; ao marcar, limpa esse "Desabilitado". Não é afetado por "Restaurar padrões")
   - Restaurar padrões... (com confirmação): volta todas as opções, os limites do alerta e o tamanho da janela ao padrão, mantendo a posição
   - Sair
