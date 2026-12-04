@@ -1,195 +1,192 @@
 # Resource Monitor Lite (resmonl) — Roadmap
 
-Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráficos ao vivo (CPU, memória, disco, rede e GPU).
+An **ultra-light** resource monitor for Windows: a compact window with 5 live graphs (CPU, memory, disk, network and GPU).
 
-## 1. Decisões da entrevista
+## 1. Interview decisions
 
-| # | Tema | Decisão |
+| # | Topic | Decision |
 |---|------|---------|
-| 1 | Plataforma | **Somente Windows** (10 1809+ / 11) |
-| 2 | Interface | **Janela compacta + ícone na bandeja** (bandeja incluída pela decisão 8), sem overlay |
-| 3 | Stack | **C/C++ Win32 puro**: GDI, sem frameworks |
-| 4 | Granularidade | **Só totais agregados**, uma série por recurso |
-| 5 | Extras | **Configurações básicas**: intervalo, sempre no topo, transparência e posição, persistidos em `.ini` |
-| 6 | Alerta de memória | **Commit no painel de memória + borda de alerta** (decisão do usuário, 2026-12-03): mostra `commit usado / limite` (em GB inteiros, sem a palavra "commit": `69%  ·  10 / 15 GB  ·  19 / 32 GB`); borda amarela em atenção e vermelha em crítico, com o trecho que disparou em vermelho. Limites no `.ini`. A taxa de leitura do pagefile (hard faults/s) fica no backlog |
-| 7 | Iniciar com o Windows | **Item de menu marcável** (decisão do usuário, 2026-12-04): valor `resmonl` em `HKCU\...\CurrentVersion\Run` (por usuário, sem admin). O estado fica no registro, não no `.ini`, e respeita o "Desabilitado" do Gerenciador de Tarefas (`StartupApproved\Run`) |
-| 8 | Ícone na bandeja | **Três barras, como a do Gerenciador de Tarefas** (decisão do usuário, 2026-12-04; o disco entrou na mesma data): CPU (turquesa), memória (RAM %, azul) e disco (% de tempo ativo, verde-limão), da esquerda para a direita (4 + 2 + 4 + 2 + 4 px a 16 px), uma faixa por pixel de altura do ícone (16 a 100 % de DPI), com histerese de ¼ de faixa. A barra da memória segue o alerta da decisão 6 (amarela/vermelha, o pior entre RAM e commit). O ícone só é reenviado ao Explorer quando a imagem muda, e o HICON é criado e destruído na mesma chamada (exceção à regra dos objetos GDI, ver §3; o cache de ícones foi descartado porque triplicaria os objetos GDI). Clique mostra/oculta a janela; botão direito abre o menu; a dica mostra os valores em texto (atualizada só com o mouse por perto). `Tray=1` no `.ini` (padrão) e item de menu "Ícone na bandeja". Custo medido: +0,3 MB de private bytes, +1,5 MB de working set, +2 objetos GDI, +3,7 KB no `.exe`; `NIM_MODIFY` ≈ 0,2 a 0,3 ms por mudança |
-| 9 | Idiomas | **Português (pt-BR), inglês, espanhol, alemão, francês e italiano, embutidos no `.exe`** (decisão do usuário, 2026-12-04; os quatro últimos entraram na mesma data): sem arquivo externo; uma tabela estática por idioma em `src/lang.c` (`tr(id)`, texto faltante cai para o inglês), sem alocação. Padrão automático: o idioma da interface do Windows, se for um dos seis; senão, inglês. Submenu "Idioma" com os nomes nativos e troca ao vivo; `Language` no `.ini` com o código do idioma (`auto`, `pt`, `en`, `es`, `de`, `fr`, `it`; maiúsculas indiferentes, valor desconhecido = `auto`). Rótulo de painel que não cabe (ex.: "Datenträger" a 160 px) é cortado com reticências; o valor tem prioridade. Os números continuam com ponto decimal; o `resmonl-probe` (ferramenta de diagnóstico) fica só em português. Custo: +6,6 KB no `.exe` (54,3 → 60,9 KB) |
+| 1 | Platform | **Windows only** (10 1809+ / 11) |
+| 2 | Interface | **Compact window + tray icon** (tray added by decision 8), no overlay |
+| 3 | Stack | **Plain C/C++ Win32**: GDI, no frameworks |
+| 4 | Granularity | **Aggregate totals only**, one series per resource |
+| 5 | Extras | **Basic settings**: interval, always on top, opacity and position, persisted in an `.ini` |
+| 6 | Memory alert | **Commit in the memory panel + alert border** (user decision, 2026-12-03): shows `commit used / limit` (in whole GB, without the word "commit": `69%  ·  10 / 15 GB  ·  19 / 32 GB`); yellow border at warning and red at critical, with the part that triggered it in red. Limits in the `.ini`. The page file read rate (hard faults/s) stays in the backlog |
+| 7 | Start with Windows | **Checkable menu item** (user decision, 2026-12-04): `resmonl` value in `HKCU\...\CurrentVersion\Run` (per user, no admin). The state lives in the registry, not in the `.ini`, and respects Task Manager's "Disabled" (`StartupApproved\Run`) |
+| 8 | Tray icon | **Three bars, like Task Manager's** (user decision, 2026-12-04; disk was added the same day): CPU (turquoise), memory (RAM %, blue) and disk (% active time, lime green), left to right (4 + 2 + 4 + 2 + 4 px at 16 px), one step per pixel of icon height (16 at 100 % DPI), with ¼-step hysteresis. The memory bar follows the decision 6 alert (yellow/red, the worse of RAM and commit). The icon is only resent to Explorer when the image changes, and the HICON is created and destroyed in the same call (exception to the GDI object rule, see §3; an icon cache was dropped because it would triple the GDI objects). Click shows/hides the window; right-click opens the menu; the tooltip shows the values as text (updated only while the mouse is nearby). `Tray=1` in the `.ini` (default) and a "Tray icon" menu item. Measured cost: +0.3 MB private bytes, +1.5 MB working set, +2 GDI objects, +3.7 KB in the `.exe`; `NIM_MODIFY` ≈ 0.2 to 0.3 ms per change |
+| 9 | Languages | **Portuguese (pt-BR), English, Spanish, German, French and Italian, built into the `.exe`** (user decision, 2026-12-04; the last four were added the same day): no external file; one static table per language in `src/lang.c` (`tr(id)`, missing text falls back to English), no allocation. Automatic by default: the Windows UI language if it is one of the six, otherwise English. "Language" submenu with native names in alphabetical order and live switching; `Language` in the `.ini` as the language code (`auto`, `pt`, `en`, `es`, `de`, `fr`, `it`; case-insensitive, unknown value = `auto`). A panel label that doesn't fit (e.g. "Datenträger" at 160 px) is cut with an ellipsis; the value has priority. Numbers keep the decimal point; `resmonl-probe` (diagnostic tool) stays in Portuguese only. Cost: +6.6 KB in the `.exe` (54.3 → 60.9 KB) |
 
-**Fora do escopo da v1:** minimizar para a bandeja, alertas (exceto o de memória, decisão 6), log CSV, escolha de disco/NIC, métricas por núcleo, por dispositivo ou por processo, Linux e macOS (ver o [Backlog](#8-backlog-pós-v1)).
+**Out of scope for v1:** minimize to tray, alerts (except the memory one, decision 6), CSV log, choosing disk/NIC, per-core, per-device or per-process metrics, Linux and macOS (see the [Backlog](#8-backlog-post-v1)).
 
-## 2. Metas de leveza (critérios de aceite)
+## 2. Lightness targets (acceptance criteria)
 
-| Métrica | Meta | Como medir |
+| Metric | Target | How to measure |
 |---|---|---|
-| Tamanho do `.exe` | ≤ 150 KB | tamanho do arquivo |
-| **Private bytes (métrica principal)** | ≤ 12 MB | `(Get-Process resmonl).PrivateMemorySize64` |
-| Acréscimo de working set | ≤ +12 MB sobre a janela vazia (referência: 11,7 MB) | `(Get-Process resmonl).WorkingSet64` menos a referência |
-| Working set total | só informativo, não é meta | idem |
-| CPU média @ 1 s | ≤ 0,2 % de um núcleo (custo por amostra ≤ 2 ms) | `typeperf "\Process(resmonl)\% Processor Time"` por 10 min |
-| CPU minimizado | ≈ 0 % (sem pintura) | idem |
-| Wakeups/s | 1 por intervalo, sem polling extra | Windows Performance Recorder (opcional) |
-| Dependências | nenhuma DLL fora do sistema | `llvm-objdump -p build\resmonl.exe` |
-| Handles / GDI objects | estáveis ao longo de 24 h (sem vazamento) | Task Manager (colunas GDI/Handles) |
+| `.exe` size | ≤ 150 KB | file size |
+| **Private bytes (main metric)** | ≤ 12 MB | `(Get-Process resmonl).PrivateMemorySize64` |
+| Working set increase | ≤ +12 MB over the empty window (baseline: 11.7 MB) | `(Get-Process resmonl).WorkingSet64` minus the baseline |
+| Total working set | informational only, not a target | same |
+| Average CPU @ 1 s | ≤ 0.2 % of one core (cost per sample ≤ 2 ms) | `typeperf "\Process(resmonl)\% Processor Time"` for 10 min |
+| CPU minimized | ≈ 0 % (no painting) | same |
+| Wakeups/s | 1 per interval, no extra polling | Windows Performance Recorder (optional) |
+| Dependencies | no DLL outside the system | `llvm-objdump -p build\resmonl.exe` |
+| Handles / GDI objects | stable over 24 h (no leaks) | Task Manager (GDI/Handles columns) |
 
-> **Modo leve (`UsePdh=0`):** só a GPU fica sem valor (o disco não usa PDH desde 2026-12-03); o app fica em ≈ 1,5 MB de private bytes e ≈ 8,1 MB de working set (com `ImmDisableIME`; antes, 2,0 MB e 12,4 MB). Com o PDH: 10,7 MB e 17,8 MB.
+> **Light mode (`UsePdh=0`):** only the GPU has no value (disk hasn't used PDH since 2026-12-03); the app sits at ≈ 1.5 MB private bytes and ≈ 8.1 MB working set (with `ImmDisableIME`; before, 2.0 MB and 12.4 MB). With PDH: 10.7 MB and 17.8 MB.
 >
-> **Por que não há meta de working set total:** uma janela Win32 **vazia** já tem cerca de 11,7 MB de working set no Windows 11, quase tudo em páginas compartilhadas de user32, gdi32, DWM e text services, que o app não controla. Por isso, a métrica principal passou a ser private bytes e o working set é medido como acréscimo sobre a referência da Fase 0 (decisão do usuário, 2026-12-03). Boa parte dessa referência era o Text Input Framework (`textinputframework`, `CoreUIComponents`, `CoreMessaging`, `wintypes`, `OLEAUT32`...), que o `ImmDisableIME(-1)` evita: o resmonl com a chamada fica abaixo dos 11,7 MB da janela vazia sem ela.
+> **Why there is no total working set target:** an **empty** Win32 window already has about 11.7 MB of working set on Windows 11, almost all of it shared pages from user32, gdi32, DWM and text services, which the app doesn't control. So the main metric became private bytes, and the working set is measured as an increase over the Phase 0 baseline (user decision, 2026-12-03). A good part of that baseline was the Text Input Framework (`textinputframework`, `CoreUIComponents`, `CoreMessaging`, `wintypes`, `OLEAUT32`...), which `ImmDisableIME(-1)` avoids: resmonl with the call stays below the 11.7 MB of the empty window without it.
 >
-> **Metas revistas na Fase 1 (decisão do usuário: "manter simples; pode subir a meta"):** o PDH tem um custo fixo de **≈ 9 MB de private bytes e 1,6 a 2,9 s** no primeiro `PdhAdd*Counter`, seja qual for o contador (carga do catálogo de contadores). Medido no `resmonl-probe`: private bytes de 10,8 MB e custo médio por amostra de 1,46 ms (máximo de 1,9 ms). A alternativa sem PDH (`IOCTL_DISK_PERFORMANCE` + `D3DKMTQueryStatistics`, sem cabeçalho no MinGW) foi descartada por complexidade e está no backlog.
+> **Targets revised in Phase 1 (user decision: "keep it simple; the target can go up"):** PDH has a fixed cost of **≈ 9 MB of private bytes and 1.6 to 2.9 s** on the first `PdhAdd*Counter`, whatever the counter (loading the counter catalog). Measured in `resmonl-probe`: 10.8 MB of private bytes and an average cost per sample of 1.46 ms (maximum 1.9 ms). The PDH-free alternative (`IOCTL_DISK_PERFORMANCE` + `D3DKMTQueryStatistics`, no header in MinGW) was dropped for complexity and is in the backlog.
 
-## 3. Arquitetura
+## 3. Architecture
 
 ```
-┌───────────────────────── resmonl.exe (1 thread) ─────────────────────────┐
+┌───────────────────────── resmonl.exe (1 thread) ────────────────────────┐
 │                                                                         │
-│  WM_TIMER (intervalo N, SetCoalescableTimer)                            │
+│  WM_TIMER (interval N, SetCoalescableTimer)                             │
 │     │                                                                   │
 │     ▼                                                                   │
 │  sample_all() ──► collectors/                                           │
-│     │               cpu.c   GetSystemTimes            (sem PDH)         │
-│     │               mem.c   GlobalMemoryStatusEx      (sem PDH)         │
-│     │               net.c   GetIfTable2 (iphlpapi)    (sem PDH)         │
-│     │               disk.c  IOCTL_DISK_PERFORMANCE   (sem PDH)         │
-│     │               pdh.c   1 query PDH: só GPU + VRAM                  │
+│     │               cpu.c   GetSystemTimes            (no PDH)          │
+│     │               mem.c   GlobalMemoryStatusEx      (no PDH)          │
+│     │               net.c   GetIfTable2 (iphlpapi)    (no PDH)          │
+│     │               disk.c  IOCTL_DISK_PERFORMANCE    (no PDH)          │
+│     │               pdh.c   1 PDH query: GPU + VRAM only                │
 │     ▼                                                                   │
-│  ring buffers (6 × 120 amostras, float) ── memória estática (≈ 3 KB)    │
+│  ring buffers (6 × 120 samples, float) ── static memory (≈ 3 KB)        │
 │     │                                                                   │
-│     ▼  (só se a janela estiver visível e não minimizada)                │
-│  InvalidateRect ─► WM_PAINT ─► backbuffer GDI ─► Polyline + texto       │
+│     ▼  (only if the window is visible and not minimized)                │
+│  InvalidateRect ─► WM_PAINT ─► GDI backbuffer ─► Polyline + text        │
 │                                                                         │
 │  config.c  GetPrivateProfileString/WritePrivateProfileString (.ini)     │
-│  Menu de contexto (botão direito) = UI de configurações                 │
+│  Context menu (right-click) = settings UI                               │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Princípios:**
-- **Uma thread de UI**: a coleta roda no próprio loop de mensagens. A exceção é uma thread de init que só executa o `pdh_init` (≈ 2 s), avisa com `WM_APP_PDH_READY` e termina.
-- **Zero alocação dinâmica depois da inicialização**: buffers estáticos e objetos GDI persistentes criados uma vez. Exceção: o HICON da bandeja, imutável por natureza, é criado e destruído na mesma chamada e só quando a imagem muda; a contagem de handles GDI/USER fica constante (verificada no teste de 24 h).
-- **APIs baratas primeiro**: PDH só onde não há alternativa simples (GPU).
-- **Não pintar o que ninguém vê**: com a janela minimizada ou ocluída, a coleta continua e a pintura para.
+**Principles:**
+- **One UI thread**: collection runs in the message loop itself. The exception is an init thread that only runs `pdh_init` (≈ 2 s), reports with `WM_APP_PDH_READY` and ends.
+- **Zero dynamic allocation after initialization**: static buffers and persistent GDI objects created once. Exception: the tray HICON, immutable by nature, is created and destroyed in the same call and only when the image changes; the GDI/USER handle count stays constant (checked in the 24 h test).
+- **Cheap APIs first**: PDH only where there is no simple alternative (GPU).
+- **Don't paint what nobody sees**: with the window minimized or occluded, collection goes on and painting stops.
 
-### 3.1 Fontes de dados
+### 3.1 Data sources
 
-| Recurso | Fonte | Valor exibido | Observações |
+| Resource | Source | Displayed value | Notes |
 |---|---|---|---|
-| CPU | `GetSystemTimes` (delta idle/kernel/user) | % total | kernel inclui idle, então é preciso descontar |
-| Memória | `GlobalMemoryStatusEx` | % em uso + GB usados/total + commit usado/limite | `ullAvailPhys`; commit = `ullTotalPageFile` − `ullAvailPageFile` (o `ullTotalPageFile` é o limite de commit) |
-| Disco | `IOCTL_DISK_PERFORMANCE` em cada `\\.\PhysicalDriveN` (aberto com acesso 0, sem admin) | MB/s (soma, gráfico) + % ativo (média de 1 − Δidle/Δquery) | só discos internos: barramento SATA/ATA/NVMe/SAS/SCSI/RAID/UFS/SCM e não removível (fora USB/SD/1394, iSCSI/Fibre, VHD/Spaces/Virtual). Validado contra o PDH: valores idênticos, ≈ 9 µs por amostra |
-| Rede | `GetIfTable2`, soma de `InOctets`/`OutOctets` | ↓/↑ em KB/s ou MB/s | por padrão, filtra só `HardwareInterface && OperStatus == Up` para não contar a mesma coisa duas vezes via VPN/Hyper-V/loopback |
-| GPU | PDH `\GPU Engine(*)\Utilization Percentage` | % (como o Task Manager) | somar por `engtype_*` e pegar o **máximo** entre os tipos de engine |
-| VRAM (opcional, mesma query) | PDH `\GPU Adapter Memory(*)\Dedicated Usage` | GB | somente texto, sem gráfico |
+| CPU | `GetSystemTimes` (idle/kernel/user delta) | total % | kernel includes idle, so it has to be subtracted |
+| Memory | `GlobalMemoryStatusEx` | % in use + GB used/total + commit used/limit | `ullAvailPhys`; commit = `ullTotalPageFile` − `ullAvailPageFile` (`ullTotalPageFile` is the commit limit) |
+| Disk | `IOCTL_DISK_PERFORMANCE` on each `\\.\PhysicalDriveN` (opened with access 0, no admin) | MB/s (sum, graph) + % active (average of 1 − Δidle/Δquery) | internal disks only: SATA/ATA/NVMe/SAS/SCSI/RAID/UFS/SCM bus and not removable (excludes USB/SD/1394, iSCSI/Fibre, VHD/Spaces/Virtual). Validated against PDH: identical values, ≈ 9 µs per sample |
+| Network | `GetIfTable2`, sum of `InOctets`/`OutOctets` | ↓/↑ in KB/s or MB/s | by default, keeps only `HardwareInterface && OperStatus == Up` to avoid counting the same traffic twice through VPN/Hyper-V/loopback |
+| GPU | PDH `\GPU Engine(*)\Utilization Percentage` | % (like Task Manager) | sum per `engtype_*` and take the **maximum** across engine types |
+| VRAM (optional, same query) | PDH `\GPU Adapter Memory(*)\Dedicated Usage` | GB | text only, no graph |
 
-> **Importante:** use `PdhAddEnglishCounterW`, porque os nomes de contadores PDH são localizados e `PdhAddCounterW` quebra no Windows em pt-BR.
+> **Important:** use `PdhAddEnglishCounterW`, because PDH counter names are localized and `PdhAddCounterW` breaks on pt-BR Windows.
 
-## 4. Fases
+## 4. Phases
 
-### Fase 0: Fundação (≈ 0,5 dia)
-- [x] Estrutura do repositório: `src/`, `res/`, `build.bat`
-- [x] Toolchain: **LLVM-MinGW (clang + lld, UCRT)**, em C11. O MSVC não está instalado; o UCRT faz parte do sistema no Windows 10+, então continua sem DLLs externas
-- [x] Flags de release: `-Os -flto -ffunction-sections -fdata-sections -fno-unwind-tables` + link `-s --gc-sections --icf=all`
+### Phase 0: Foundation (≈ 0.5 day)
+- [x] Repository layout: `src/`, `res/`, `build.bat`
+- [x] Toolchain: **LLVM-MinGW (clang + lld, UCRT)**, in C11. MSVC is not installed; the UCRT is part of the system on Windows 10+, so there are still no external DLLs
+- [x] Release flags: `-Os -flto -ffunction-sections -fdata-sections -fno-unwind-tables` + link `-s --gc-sections --icf=all`
 - [x] Manifest: `PerMonitorV2` DPI-aware, common controls v6, `asInvoker`, UTF-8
-- [x] Ícone `.ico` (16/32/48 px) + `VERSIONINFO`
+- [x] `.ico` icon (16/32/48 px) + `VERSIONINFO`
 - [x] `git init` + `.gitignore`
 
-**Medido (Fase 0, janela vazia):** `.exe` release com 28 KB (≈ 15 KB são o ícone); private bytes de 1,6 MB; working set de 11,7 MB, dominado por páginas compartilhadas de DLLs do sistema (é a referência do acréscimo de working set; ver §2).
+**Measured (Phase 0, empty window):** release `.exe` at 28 KB (≈ 15 KB of it is the icon); 1.6 MB private bytes; 11.7 MB working set, dominated by shared pages from system DLLs (this is the baseline for the working set increase; see §2).
 
-**Entregável:** janela vazia que abre e fecha; `.exe` medido.
+**Deliverable:** empty window that opens and closes; `.exe` measured.
 
-### Fase 1: Coletores (≈ 1,5 dia)
-- [x] `cpu.c`: `GetSystemTimes`, cálculo por delta
+### Phase 1: Collectors (≈ 1.5 days)
+- [x] `cpu.c`: `GetSystemTimes`, delta calculation
 - [x] `mem.c`: `GlobalMemoryStatusEx`
-- [x] `net.c`: `GetIfTable2` + filtro de interface física + `FreeMibTable`; tratar o *wrap*/reset dos contadores (NIC reconectada)
-- [x] `pdh.c`: uma `PDH_HQUERY` com disco + GPU via `PdhAddEnglishCounterW`; GPU com `PdhGetFormattedCounterArrayW` (as instâncias por processo aparecem e somem). **Atualização (2026-12-03):** o disco saiu do PDH e foi para `disk.c` (IOCTL)
-- [x] Interface única: `collect_init()` / `collect_sample(Sample *)` / `collect_shutdown()` (`src/collect/collect.h`)
-- [x] Ferramenta de console separada `build.bat probe` → `build
-exmon-probe.exe [amostras] [intervalo_ms]` (em vez de um modo `--console`: o app principal fica sem código de diagnóstico)
-- [x] Medir o custo de cada coletor (`QueryPerformanceCounter`): cpu ≈ 0,28 ms, mem ≈ 0,01 ms, net ≈ 0,2 ms, pdh ≈ 1 ms
-- [ ] Conferir os valores contra o Task Manager (±5 %): **pendente**, fica mais fácil de fazer visualmente na Fase 2
+- [x] `net.c`: `GetIfTable2` + physical interface filter + `FreeMibTable`; handle counter *wrap*/reset (reconnected NIC)
+- [x] `pdh.c`: one `PDH_HQUERY` with disk + GPU via `PdhAddEnglishCounterW`; GPU with `PdhGetFormattedCounterArrayW` (per-process instances come and go). **Update (2026-12-03):** disk left PDH and moved to `disk.c` (IOCTL)
+- [x] Single interface: `collect_init()` / `collect_sample(Sample *)` / `collect_shutdown()` (`src/collect/collect.h`)
+- [x] Separate console tool `build.bat probe` → `build\resmonl-probe.exe [samples] [interval_ms]` (instead of a `--console` mode: the main app carries no diagnostic code)
+- [x] Measure the cost of each collector (`QueryPerformanceCounter`): cpu ≈ 0.28 ms, mem ≈ 0.01 ms, net ≈ 0.2 ms, pdh ≈ 1 ms
+- [ ] Check the values against Task Manager (±5 %): **pending**, easier to do visually in Phase 2
 
-**Entregável:** valores batendo com o Task Manager (±5 %), custo total por amostra ≤ 2 ms (medido: 1,46 ms em média).
+**Deliverable:** values matching Task Manager (±5 %), total cost per sample ≤ 2 ms (measured: 1.46 ms on average).
 
-### Fase 2: Janela e gráficos (≈ 2 dias)
-- [x] Janela compacta (300×420 px lógicos; era 240×330 até 2026-12-03), redimensionável, com mínimo de 160×220
-- [x] 5 painéis empilhados: rótulo + valor atual + gráfico de área/linha (120 pontos)
-- [x] Backbuffer: `CreateCompatibleBitmap` recriado só quando o tamanho muda; pintura com `Polyline`/`Polygon` + `BitBlt`
-- [x] `WM_ERASEBKGND` retornando 1 (sem flicker)
-- [x] Escalas: CPU, memória e GPU fixas em 0–100 %; disco e rede com escala automática (máximo do histórico + 10 %, com piso de 1 MB/s e 64 KB/s; sem decaimento suave, para manter simples)
-- [x] Rede com duas séries (↓ e ↑) no mesmo painel
-- [x] Paleta: tema escuro padrão; cores das séries baseadas nas do Gerenciador de Tarefas do Windows 11: CPU `#2EC9B0` (turquesa; era `#39B8E3`, trocado em 2026-12-04 por ficar perto demais do azul da memória: ΔE2000 15,5 → 35,4, e 7,4 → 23,0 com deuteranopia), memória `#5C9EFA`, disco `#85C022`, rede `#F5628E` (↓) / `#FBB4C9` (↑), GPU `#DE68F2`
-- [x] Respeitar o DPI (`WM_DPICHANGED`, fonte via `GetDpiForWindow`); testado só a 100 %
-- [x] Suspender a pintura quando minimizada (`IsIconic`); o histórico continua sendo coletado. A detecção de oclusão ficou de fora, por simplicidade
-- [x] Arrastar a janela clicando em qualquer ponto (`WM_NCHITTEST` → `HTCAPTION`), útil no modo sem bordas
+### Phase 2: Window and graphs (≈ 2 days)
+- [x] Compact window (300×420 logical px; it was 240×330 until 2026-12-03), resizable, with a 160×220 minimum
+- [x] 5 stacked panels: label + current value + area/line graph (120 points)
+- [x] Backbuffer: `CreateCompatibleBitmap` recreated only when the size changes; painting with `Polyline`/`Polygon` + `BitBlt`
+- [x] `WM_ERASEBKGND` returning 1 (no flicker)
+- [x] Scales: CPU, memory and GPU fixed at 0–100 %; disk and network auto-scaled (history maximum + 10 %, with floors of 1 MB/s and 64 KB/s; no smooth decay, to keep it simple)
+- [x] Network with two series (↓ and ↑) in the same panel
+- [x] Palette: default dark theme; series colors based on the Windows 11 Task Manager's: CPU `#2EC9B0` (turquoise; it was `#39B8E3`, changed on 2026-12-04 for being too close to the memory blue: ΔE2000 15.5 → 35.4, and 7.4 → 23.0 with deuteranopia), memory `#5C9EFA`, disk `#85C022`, network `#F5628E` (↓) / `#FBB4C9` (↑), GPU `#DE68F2`
+- [x] Respect the DPI (`WM_DPICHANGED`, font via `GetDpiForWindow`); tested only at 100 %
+- [x] Suspend painting when minimized (`IsIconic`); history keeps being collected. Occlusion detection was left out, for simplicity
+- [x] Drag the window by clicking anywhere (`WM_NCHITTEST` → `HTCAPTION`), useful in borderless mode
 
-- [x] Abrir a janela antes do PDH: disco e GPU mostram "…" até o `pdh_init` terminar
+- [x] Open the window before PDH: disk and GPU show "…" until `pdh_init` finishes
 
-**Entregável:** monitor funcional com os 5 gráficos ao vivo.
+**Deliverable:** working monitor with the 5 live graphs.
 
-**Medido (Fase 2, app real, 100 % DPI):** `.exe` de 39 KB; private bytes de 11,6 MB; working set de 23,0 MB (+11,3 MB); CPU de ≈ 0,21 % visível e ≈ 0,16 % minimizado (pintura ≈ 0,5 ms/tick). A resolução do `TotalProcessorTime` é de 15,6 ms; a medição longa fica para a Fase 4.
+**Measured (Phase 2, real app, 100 % DPI):** 39 KB `.exe`; 11.6 MB private bytes; 23.0 MB working set (+11.3 MB); CPU ≈ 0.21 % visible and ≈ 0.16 % minimized (painting ≈ 0.5 ms/tick). `TotalProcessorTime` resolution is 15.6 ms; the long measurement is left for Phase 4.
 
-### Fase 3: Configurações básicas (≈ 1 dia)
-- [x] `resmonl.ini`: se já existir um ao lado do `.exe` (mesmo vazio), ele é usado (modo portátil), com fallback para o `%APPDATA%` se a pasta for somente leitura. Senão, usa `%APPDATA%\resmonl\resmonl.ini`: o app nunca cria o `.ini` na pasta do `.exe` (pedido do usuário, 2026-12-03)
-- [x] Chaves: `Interval` (500/1000/2000/5000 ms), `TopMost` (0/1), `Opacity` (40–100 %), `X`, `Y`, `W`, `H`, `Borderless` (0/1, padrão 1)
-- [x] `UsePdh` (0/1, padrão 0 desde 2026-12-03) + item de menu "Mostrar GPU" (antes "GPU (PDH)"; renomeado em 2026-12-04 porque "PDH" não diz nada ao usuário): com 0, o PDH não é carregado e o card da GPU some (desde 2026-12-04; antes mostrava "desativado"). O tamanho da janela nunca muda: os 4 ou 5 cards dividem a altura disponível (decisão do usuário, 2026-12-04) (o disco continua funcionando via IOCTL). Medido: private bytes de 2,0 MB (contra 11,6 MB) e working set de 13,0 MB. Desligar pelo menu fecha a query, mas o catálogo só sai da memória ao reiniciar (pedido do usuário, 2026-12-03)
-- [x] Menu de contexto (botão direito) para alterar tudo, sem diálogo nem resource editor. Ordem por grupos, separados por linhas: janela, dados, integração com o Windows, app e Sair (decisão do usuário, 2026-12-04):
-  - ✓ Sempre no topo
-  - ✓ Sem bordas
-  - Transparência ▸ 100 / 90 / 80 / 70 / 60 %
-  - ✓ Mostrar GPU
-  - Intervalo ▸ 0,5 s / 1 s / 2 s / 5 s
-  - ✓ Ícone na bandeja
-  - ✓ Iniciar com o Windows (registro `Run` do usuário; marcado só se apontar para este `.exe` e não estiver desabilitado no Gerenciador de Tarefas; ao marcar, limpa esse "Desabilitado". Não é afetado por "Restaurar padrões")
-  - Idioma ▸ Automático / Deutsch / English / Español / Français / Italiano / Português (nomes nativos em ordem alfabética)
-  - Restaurar padrões... (com confirmação): volta todas as opções, os limites do alerta e o tamanho da janela ao padrão, mantendo a posição
-  - Sobre...: caixa com nome, versão, autor, licença (MIT) e data da compilação (`__DATE__`, em aaaa-mm-dd), nos 6 idiomas (pedido do usuário, 2026-12-04)
-  - Sair
-- [x] Transparência via `WS_EX_LAYERED` + `SetLayeredWindowAttributes` (o `WS_EX_LAYERED` é removido em 100 %)
-- [x] Sem bordas: `WS_POPUP`; as beiradas (6 px lógicos) redimensionam e o resto arrasta; o duplo clique maximiza e restaura (`WS_MAXIMIZEBOX`), limitado à área de trabalho (`WM_GETMINMAXINFO`) para não cobrir a barra de tarefas
-- [x] Botão direito: como a área cliente responde `HTCAPTION`, o clique chega como `WM_NCRBUTTONUP` e é tratado ali; na barra de título real, continua abrindo o menu de sistema
-- [x] Salvar a posição e o tamanho em `WM_EXITSIZEMOVE` e ao sair, não a cada movimento
-- [x] Validar a posição ao iniciar, caso o monitor tenha sido desconectado. Desde 2026-12-04 (`fit_to_monitor`): se menos da metade da largura ou da altura cair na área de trabalho do monitor mais próximo, a janela é trazida para dentro dele (encolhendo se não couber). Antes, o `MonitorFromRect` aceitava 1 px visível: a janela abriu invisível numa sessão remota com um monitor só. O mesmo vale em tempo real, no `WM_DISPLAYCHANGE`
+### Phase 3: Basic settings (≈ 1 day)
+- [x] `resmonl.ini`: if one already exists next to the `.exe` (even empty), it is used (portable mode), falling back to `%APPDATA%` if the folder is read-only. Otherwise, `%APPDATA%\resmonl\resmonl.ini` is used: the app never creates the `.ini` in the `.exe` folder (user request, 2026-12-03)
+- [x] Keys: `Interval` (500/1000/2000/5000 ms), `TopMost` (0/1), `Opacity` (40–100 %), `X`, `Y`, `W`, `H`, `Borderless` (0/1, default 1)
+- [x] `UsePdh` (0/1, default 0 since 2026-12-03) + "Show GPU" menu item (formerly "GPU (PDH)"; renamed on 2026-12-04 because "PDH" means nothing to users): with 0, PDH is not loaded and the GPU card disappears (since 2026-12-04; before, it showed "disabled"). The window size never changes: the 4 or 5 cards share the available height (user decision, 2026-12-04) (disk keeps working via IOCTL). Measured: 2.0 MB private bytes (vs. 11.6 MB) and 13.0 MB working set. Turning it off from the menu closes the query, but the catalog only leaves memory on restart (user request, 2026-12-03)
+- [x] Context menu (right-click) to change everything, with no dialog and no resource editor. Ordered in groups separated by lines: window, data, Windows integration, app and Exit (user decision, 2026-12-04):
+  - ✓ Always on top
+  - ✓ Borderless
+  - Opacity ▸ 100 / 90 / 80 / 70 / 60 %
+  - ✓ Show GPU
+  - Interval ▸ 0.5 s / 1 s / 2 s / 5 s
+  - ✓ Tray icon
+  - ✓ Start with Windows (user `Run` registry key; checked only if it points to this `.exe` and isn't disabled in Task Manager; checking it clears that "Disabled". Not affected by "Restore defaults")
+  - Language ▸ Automatic / Deutsch / English / Español / Français / Italiano / Português (native names in alphabetical order)
+  - Restore defaults... (with confirmation): resets all options, the alert limits and the window size to their defaults, keeping the position
+  - About...: box with name, version, author, license (MIT) and build date (`__DATE__`, as yyyy-mm-dd), in all 6 languages (user request, 2026-12-04)
+  - Exit
+- [x] Opacity via `WS_EX_LAYERED` + `SetLayeredWindowAttributes` (`WS_EX_LAYERED` is removed at 100 %)
+- [x] Borderless: `WS_POPUP`; the edges (6 logical px) resize and the rest drags; double-click maximizes and restores (`WS_MAXIMIZEBOX`), limited to the work area (`WM_GETMINMAXINFO`) so it doesn't cover the taskbar
+- [x] Right-click: since the client area answers `HTCAPTION`, the click arrives as `WM_NCRBUTTONUP` and is handled there; on the real title bar it still opens the system menu
+- [x] Save the position and size on `WM_EXITSIZEMOVE` and on exit, not on every move
+- [x] Validate the position at startup in case the monitor was disconnected. Since 2026-12-04 (`fit_to_monitor`): if less than half the width or height falls within the work area of the nearest monitor, the window is brought into it (shrinking if it doesn't fit). Before, `MonitorFromRect` accepted 1 visible px: the window opened invisible in a remote session with a single monitor. The same applies at runtime, on `WM_DISPLAYCHANGE`
 
-- [x] Alerta de memória (pior dos dois sinais, com histerese de `MemHysteresis` = 5 pontos para não piscar):
-  - commit / limite: atenção ≥ `CommitWarn` (80 %), crítico ≥ `CommitCrit` (90 %): risco de faltar memória
-  - RAM física em uso: atenção ≥ `RamWarn` (90 %), crítico ≥ `RamCrit` (95 %): risco de lentidão por paginação
-  - Valores fora de 1–100 voltam ao padrão; atenção > crítico vira crítico. Em janela estreita, o trecho do commit é omitido
+- [x] Memory alert (worse of the two signals, with `MemHysteresis` = 5 points of hysteresis so it doesn't flicker):
+  - commit / limit: warning ≥ `CommitWarn` (80 %), critical ≥ `CommitCrit` (90 %): risk of running out of memory
+  - physical RAM in use: warning ≥ `RamWarn` (90 %), critical ≥ `RamCrit` (95 %): risk of slowdown from paging
+  - Values outside 1–100 fall back to the default; warning > critical becomes critical. In a narrow window, the commit part is omitted
 
-**Entregável:** as preferências persistem entre execuções.
+**Deliverable:** preferences persist between runs.
 
-**Testado (Fase 3):** `.ini` criado ao fechar; opções lidas do `.ini` (estilo/topmost/layered conferidos via `GetWindowLongPtr`); clique direito físico → menu → alternância de "Sem bordas"; arraste salva X/Y; posição fora de qualquer monitor → padrão; pasta somente leitura → `%APPDATA%
-exmon
-exmon.ini`. `.exe` com 44 KB.
+**Tested (Phase 3):** `.ini` created on close; options read from the `.ini` (style/topmost/layered checked via `GetWindowLongPtr`); physical right-click → menu → toggling "Borderless"; dragging saves X/Y; position outside every monitor → default; read-only folder → `%APPDATA%\resmonl\resmonl.ini`. `.exe` at 44 KB.
 
-### Fase 4: Endurecimento e otimização (≈ 1,5 dia)
-- [ ] Teste de 24 h: handles, objetos GDI e working set estáveis
-- [ ] Casos de borda: sem GPU ou driver sem contadores (painel mostra "n/d"), PDH indisponível, NIC adicionada ou removida, suspensão e hibernação (descartar o delta da primeira amostra após retomar, via `WM_POWERBROADCAST`)
-- [ ] GPU híbrida (iGPU + dGPU): definir a agregação como o máximo entre adaptadores e documentar a escolha
-- [ ] Mudança de DPI ou monitor em tempo real
-- [x] `ImmDisableIME(-1)` antes de criar a janela (o app não tem campo de texto nem trata teclado): deixa de carregar a cadeia do TSF (31 → 23 DLLs). Medido (média de 3 execuções): working set −4,3 MB (12,4 → 8,1 MB sem PDH; 21,6 → 17,8 MB com PDH) e private bytes −0,5 MB (2,0 → 1,5 MB sem PDH). Custo: `-limm32`, uma DLL que a `user32` já carrega
-- [ ] `SetProcessWorkingSetSize(-1,-1)` após a inicialização (opcional, avaliar o efeito real)
-- [ ] `SetCoalescableTimer` com tolerância de cerca de 10 % do intervalo
-- [ ] Medir e registrar todas as métricas da seção 2 no `README`
+### Phase 4: Hardening and optimization (≈ 1.5 days)
+- [ ] 24 h test: handles, GDI objects and working set stable
+- [ ] Edge cases: no GPU or driver without counters (panel shows "n/a"), PDH unavailable, NIC added or removed, sleep and hibernation (drop the delta of the first sample after resuming, via `WM_POWERBROADCAST`)
+- [ ] Hybrid GPU (iGPU + dGPU): define the aggregation as the maximum across adapters and document the choice
+- [ ] Runtime DPI or monitor change
+- [x] `ImmDisableIME(-1)` before creating the window (the app has no text field and doesn't handle the keyboard): stops loading the TSF chain (31 → 23 DLLs). Measured (average of 3 runs): working set −4.3 MB (12.4 → 8.1 MB without PDH; 21.6 → 17.8 MB with PDH) and private bytes −0.5 MB (2.0 → 1.5 MB without PDH). Cost: `-limm32`, a DLL that `user32` already loads
+- [ ] `SetProcessWorkingSetSize(-1,-1)` after initialization (optional, assess the real effect)
+- [ ] `SetCoalescableTimer` with a tolerance of about 10 % of the interval
+- [ ] Measure and record all section 2 metrics in the `README`
 
-**Entregável:** release candidate dentro das metas.
+**Deliverable:** release candidate within the targets.
 
-### Fase 5: Release (≈ 0,5 dia)
-- [~] `README.md`: uso, configurações, métricas e como compilar (2026-12-03); faltam os prints
-- [ ] Versionamento (`VERSIONINFO` no `.rc`)
-- [ ] Assinatura de código (opcional) e hash SHA-256 publicado
-- [ ] Distribuição: `.exe` portátil único (+ `.zip`)
+### Phase 5: Release (≈ 0.5 day)
+- [~] `README.md`: usage, settings, metrics and how to build (2026-12-03); screenshots still missing
+- [ ] Versioning (`VERSIONINFO` in the `.rc`)
+- [ ] Code signing (optional) and published SHA-256 hash
+- [ ] Distribution: single portable `.exe` (+ `.zip`)
 
-**Total estimado: ≈ 7 dias de desenvolvimento.**
+**Estimated total: ≈ 7 days of development.**
 
-## 5. Estrutura de diretórios proposta
+## 5. Proposed directory layout
 
 ```
 resmonl/
 ├─ src/
-│  ├─ main.c          # WinMain, loop de mensagens, WndProc
-│  ├─ render.c/.h     # backbuffer, painéis e gráficos GDI
-│  ├─ ring.c/.h       # ring buffers estáticos
-│  ├─ config.c/.h     # leitura e escrita do .ini e menu de contexto
-│  ├─ lang.c/.h       # textos da interface (pt, en, es, de, fr, it), embutidos
+│  ├─ main.c          # WinMain, message loop, WndProc
+│  ├─ render.c/.h     # backbuffer, panels and GDI graphs
+│  ├─ ring.c/.h       # static ring buffers
+│  ├─ config.c/.h     # reading and writing the .ini and the context menu
+│  ├─ lang.c/.h       # interface text (pt, en, es, de, fr, it), built in
 │  └─ collect/
 │     ├─ cpu.c  mem.c  net.c  disk.c  pdh.c  collect.c/.h
 ├─ res/
@@ -199,39 +196,39 @@ resmonl/
 └─ README.md
 ```
 
-## 6. Riscos e mitigação
+## 6. Risks and mitigation
 
-| Risco | Impacto | Mitigação |
+| Risk | Impact | Mitigation |
 |---|---|---|
-| PDH: custo fixo de ≈ 9 MB e init de 1,6 a 2,9 s (medido) | RAM e tempo de abertura | metas revistas (§2); na Fase 2, a janela abre antes e o `pdh_init` roda depois (a GPU mostra "…" até ficar pronta) |
-| Contador `GPU Engine(*)` caro: centenas de instâncias por processo | CPU | medido: ≈ 0,7 ms dentro do pdh; aceitável com a meta de 2 ms |
-| Nomes de contadores PDH localizados (pt-BR) | coletor quebra | `PdhAddEnglishCounterW` |
-| Disco sem suporte a `IOCTL_DISK_PERFORMANCE` ou máquina só com discos excluídos pelo filtro | disco "n/d" | `resmonl-probe` lista cada `PhysicalDrive` e diz se entra ou não. Só um NVMe interno foi testado; a exclusão de USB/VHD/Spaces está no código, mas não foi exercitada |
-| Dupla contagem de rede (VPN, vSwitch) | valores inflados | filtrar `HardwareInterface` por padrão |
-| Driver de GPU sem contadores (VMs, RDP) | GPU "n/d" | degradar de forma graciosa e ocultar o valor |
-| Flicker / custo de pintura em DPI alto | CPU e UX | backbuffer único, pintar só o necessário |
+| PDH: fixed cost of ≈ 9 MB and 1.6 to 2.9 s init (measured) | RAM and startup time | targets revised (§2); since Phase 2 the window opens first and `pdh_init` runs afterwards (the GPU shows "…" until it is ready) |
+| Expensive `GPU Engine(*)` counter: hundreds of per-process instances | CPU | measured: ≈ 0.7 ms inside pdh; acceptable with the 2 ms target |
+| Localized PDH counter names (pt-BR) | collector breaks | `PdhAddEnglishCounterW` |
+| Disk without `IOCTL_DISK_PERFORMANCE` support, or a machine with only disks excluded by the filter | disk "n/a" | `resmonl-probe` lists each `PhysicalDrive` and says whether it counts. Only one internal NVMe was tested; the USB/VHD/Spaces exclusion is in the code but hasn't been exercised |
+| Network double counting (VPN, vSwitch) | inflated values | filter on `HardwareInterface` by default |
+| GPU driver without counters (VMs, RDP) | GPU "n/a" | degrade gracefully and hide the value |
+| Flicker / painting cost at high DPI | CPU and UX | single backbuffer, paint only what is needed |
 
-## 7. Definição de pronto (v1.0)
+## 7. Definition of done (v1.0)
 
-- Os 5 gráficos atualizam no intervalo configurado e batem com o Task Manager (±5 %).
-- Todas as metas da seção 2 foram atingidas e medidas.
-- As configurações persistem; a janela reabre no mesmo lugar, com o mesmo tamanho e as mesmas opções.
-- 24 h rodando sem vazamento de handles, GDI ou memória.
-- Um único `.exe`, sem instalador e sem dependências externas.
+- The 5 graphs update at the configured interval and match Task Manager (±5 %).
+- All section 2 targets were met and measured.
+- Settings persist; the window reopens in the same place, with the same size and the same options.
+- 24 h running with no handle, GDI or memory leaks.
+- A single `.exe`, with no installer and no external dependencies.
 
-## 8. Backlog (pós-v1)
+## 8. Backlog (post-v1)
 
-Itens levantados na entrevista e deixados de fora conscientemente:
+Items raised in the interview and deliberately left out:
 
-- Minimizar para a bandeja (o ícone já existe, decisão 8: o clique nele oculta a janela, mas o botão minimizar continua indo para a barra de tarefas)
-- Alertas por limiar (mudança de cor ou piscar) nos outros recursos; o de memória já existe (decisão 6)
-- Leituras do pagefile por segundo (hard faults/s, `\Memory\Pages Input/sec`): o sinal direto de paginação atrapalhando. Barato com o PDH ligado (o catálogo já está carregado); sem o PDH, via `NtQuerySystemInformation(SystemPerformanceInformation)` (semi-documentada)
-- Log em CSV com rotação
-- Escolher quais discos e NICs entram no total
-- Métricas por núcleo, por disco, por interface e por GPU
-- Top N de processos por recurso
-- Modo overlay/HUD sem bordas, preso ao canto
-- Temas claro e escuro seguindo o sistema (`AppsUseLightTheme`)
-- Build sem CRT (`-nostdlib -nostartfiles`, `wWinMainCRTStartup` próprio, sem `api-ms-win-crt-*`). Ganho estimado: 5 a 10 KB no exe e RAM ≈ 0 (a `gdi32full`, a `combase` e a `pdh` já carregam o `ucrtbase` de qualquer jeito, conferido em 2026-12-03); exige formatar floats à mão (`wsprintfW` não formata). Movido da Fase 4 em 2026-12-03: o exe já tem 44 KB
-- GPU sem PDH (`D3DKMTQueryStatistics`, sem cabeçalho no MinGW) para economizar ≈ 9 MB e cerca de 2 s de init. O disco já saiu do PDH (`disk.c`)
-- Temperaturas (exige driver ou WMI de fabricante, o que conflita com a leveza)
+- Minimize to tray (the icon already exists, decision 8: clicking it hides the window, but the minimize button still goes to the taskbar)
+- Threshold alerts (color change or blinking) on the other resources; the memory one already exists (decision 6)
+- Page file reads per second (hard faults/s, `\Memory\Pages Input/sec`): the direct signal of paging getting in the way. Cheap with PDH on (the catalog is already loaded); without PDH, via `NtQuerySystemInformation(SystemPerformanceInformation)` (semi-documented)
+- CSV log with rotation
+- Choose which disks and NICs count toward the total
+- Per-core, per-disk, per-interface and per-GPU metrics
+- Top N processes per resource
+- Borderless overlay/HUD mode, pinned to a corner
+- Light and dark themes following the system (`AppsUseLightTheme`)
+- CRT-free build (`-nostdlib -nostartfiles`, custom `wWinMainCRTStartup`, no `api-ms-win-crt-*`). Estimated gain: 5 to 10 KB in the exe and RAM ≈ 0 (`gdi32full`, `combase` and `pdh` load `ucrtbase` anyway, checked on 2026-12-03); requires formatting floats by hand (`wsprintfW` doesn't format them). Moved out of Phase 4 on 2026-12-03: the exe was already 44 KB
+- GPU without PDH (`D3DKMTQueryStatistics`, no header in MinGW) to save ≈ 9 MB and about 2 s of init. Disk already left PDH (`disk.c`)
+- Temperatures (requires a driver or vendor WMI, which conflicts with lightness)

@@ -1,177 +1,177 @@
 # Resource Monitor Lite (resmonl)
 
-Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráficos ao vivo (CPU, memória, disco, rede e GPU) e um ícone na bandeja com as barras de CPU, memória e disco. É escrito em C, só com Win32 + GDI, sem frameworks nem DLLs externas: um único `.exe` de cerca de 61 KB, com a interface em português, inglês, espanhol, alemão, francês e italiano embutida.
+An **ultra-light** resource monitor for Windows: a compact window with 5 live graphs (CPU, memory, disk, network and GPU) and a tray icon with CPU, memory and disk bars. Written in C using only Win32 + GDI, with no frameworks and no external DLLs: a single `.exe` of about 63 KB, with the user interface in Portuguese, English, Spanish, German, French and Italian built in.
 
-## O que ele mostra
+## What it shows
 
-| Painel | Valor | De onde vem |
+| Panel | Value | Source |
 |---|---|---|
-| **CPU** | % de uso total | `GetSystemTimes` |
-| **Memória** | % em uso · GB usados / total · commit / limite de commit | `GlobalMemoryStatusEx` |
-| **Disco** | taxa de leitura + escrita · % de tempo ativo (discos internos) | `IOCTL_DISK_PERFORMANCE` |
-| **Rede** | recebido (área) e enviado (linha) das interfaces físicas | `GetIfTable2` |
-| **GPU** | % de uso (máximo entre engines) · VRAM dedicada | PDH (desligado por padrão) |
+| **CPU** | total usage % | `GetSystemTimes` |
+| **Memory** | % in use · GB used / total · commit / commit limit | `GlobalMemoryStatusEx` |
+| **Disk** | read + write rate · % active time (internal disks) | `IOCTL_DISK_PERFORMANCE` |
+| **Network** | received (area) and sent (line) on physical interfaces | `GetIfTable2` |
+| **GPU** | usage % (maximum across engines) · dedicated VRAM | PDH (off by default) |
 
-Os gráficos guardam as últimas 120 amostras. Todos os valores são totais agregados: não há detalhamento por núcleo, por disco ou por processo.
+The graphs keep the last 120 samples. All values are aggregate totals: there is no breakdown per core, per disk or per process.
 
-### Alerta de memória
+### Memory alert
 
-O painel de memória ganha uma borda colorida quando a máquina se aproxima do limite:
+The memory panel gets a colored border when the machine gets close to its limit:
 
-- **Borda amarela (atenção)** e **borda vermelha (crítico)**. No crítico, o trecho do valor que disparou o alerta também fica em vermelho.
-- Dois sinais são acompanhados, e vale o pior dos dois:
-  - **Commit / limite de commit** (padrão: 80 % e 90 %). É o risco de *faltar* memória: o limite é a RAM somada ao arquivo de paginação.
-  - **RAM física em uso** (padrão: 90 % e 95 %). É o risco de *lentidão*, porque o Windows passa a comprimir memória e a paginar para o disco.
-- O alerta só apaga quando o valor recua 5 pontos abaixo da linha, para não ficar piscando.
+- **Yellow border (warning)** and **red border (critical)**. At critical, the part of the value that triggered the alert also turns red.
+- Two signals are tracked, and the worse of the two wins:
+  - **Commit / commit limit** (default: 80 % and 90 %). This is the risk of *running out* of memory: the limit is RAM plus the page file.
+  - **Physical RAM in use** (default: 90 % and 95 %). This is the risk of *slowdown*, because Windows starts compressing memory and paging to disk.
+- The alert only clears when the value drops 5 points below the line, so it doesn't flicker.
 
-Ter o commit acima da RAM física é normal: os programas reservam mais memória do que usam de fato. O que importa é a distância até o limite.
+Having commit above physical RAM is normal: programs reserve more memory than they actually use. What matters is the distance to the limit.
 
-### Ícone na bandeja
+### Tray icon
 
-Três barras verticais, como as do Gerenciador de Tarefas: **CPU** (turquesa), **memória** (RAM em uso, azul) e **disco** (% de tempo ativo, verde-limão). A barra da memória fica **amarela** ou **vermelha** junto com o alerta de memória.
+Three vertical bars, like the Task Manager's: **CPU** (turquoise), **memory** (RAM in use, blue) and **disk** (% active time, lime green). The memory bar turns **yellow** or **red** together with the memory alert.
 
-- **Clique:** oculta a janela ou a traz de volta.
-- **Botão direito:** abre o mesmo menu da janela.
-- **Mouse sobre o ícone:** mostra os valores em texto (CPU, memória e commit, disco, rede e, se estiver ligada, a GPU).
-- No Windows 11, ícones novos ficam ocultos na seta "^". Para deixá-lo sempre visível, arraste-o para a barra de tarefas ou ative-o em *Configurações > Personalização > Barra de tarefas > Outros ícones da bandeja do sistema*.
-- O ícone só é redesenhado quando alguma barra muda de faixa (são 16 faixas a 100 % de DPI). Custa cerca de 0,3 MB de private bytes e pode ser desligado pelo menu.
+- **Click:** hides the window or brings it back.
+- **Right-click:** opens the same menu as the window.
+- **Mouse over the icon:** shows the values as text (CPU, memory and commit, disk, network and, if enabled, GPU).
+- On Windows 11, new icons are hidden under the "^" arrow. To keep it always visible, drag it onto the taskbar or turn it on in *Settings > Personalization > Taskbar > Other system tray icons*.
+- The icon is only redrawn when a bar moves to another step (16 steps at 100 % DPI). It costs about 0.3 MB of private bytes and can be turned off from the menu.
 
-### Leveza
+### Lightness
 
-Valores medidos no Windows 11, com intervalo de 1 s:
+Measured on Windows 11, with a 1 s interval:
 
-| Métrica | Sem GPU (padrão) | Com GPU (PDH) |
+| Metric | Without GPU (default) | With GPU (PDH) |
 |---|---|---|
-| Private bytes | ≈ 1,9 MB (≈ 1,6 MB sem o ícone na bandeja) | ≈ 11 MB |
-| Working set | ≈ 10,4 MB (≈ 9 MB sem o ícone na bandeja) | ≈ 19 MB |
-| CPU | ≈ 0,2 % de um núcleo com a janela visível; menos minimizada | |
+| Private bytes | ≈ 1.9 MB (≈ 1.6 MB without the tray icon) | ≈ 11 MB |
+| Working set | ≈ 10.4 MB (≈ 9 MB without the tray icon) | ≈ 19 MB |
+| CPU | ≈ 0.2 % of one core with the window visible; less when minimized | |
 
-O PDH, a API de contadores de desempenho do Windows, custa cerca de 9 MB e 2 s na inicialização. Por isso, o painel da GPU vem desligado.
+PDH, the Windows performance counter API, costs about 9 MB and 2 s at startup. That's why the GPU panel is off by default.
 
-## Uso
+## Usage
 
-1. Execute o `resmonl.exe`. Não há instalador nem dependências.
-2. Para mover a janela, arraste por qualquer ponto. No modo sem bordas, as beiradas redimensionam e o duplo clique maximiza.
-3. O **botão direito** abre o menu, em grupos (janela, dados, integração com o Windows, app):
-   - **Sempre no topo**
-   - **Sem bordas**
-   - **Transparência:** de 100 % a 60 %
-   - **Mostrar GPU:** liga ou desliga o painel da GPU, que usa o PDH do Windows e custa cerca de 9 MB de memória. Desligado, o card some e os outros cards ficam mais altos; o tamanho da janela não muda. A memória do PDH só é liberada ao reiniciar o app
-   - **Intervalo:** 0,5 s, 1 s, 2 s ou 5 s
-   - **Ícone na bandeja:** liga ou desliga o ícone com as barras de CPU, memória e disco. Ao desligar, a janela oculta pelo ícone volta a aparecer
-   - **Iniciar com o Windows:** abre o resmonl ao entrar no Windows (registro `Run` do usuário, sem precisar de administrador). Se o `.exe` mudar de pasta, marque de novo
-   - **Idioma:** automático (segue o idioma do Windows; inglês se ele não for um dos suportados), português, inglês, espanhol, alemão, francês ou italiano. A troca vale na hora
-   - **Restaurar padrões...:** volta as opções (inclusive o idioma), os limites do alerta e o tamanho da janela ao padrão, mantendo a posição
-   - **Sobre...:** nome, versão, autor, licença e data da compilação
-   - **Sair**
+1. Run `resmonl.exe`. There is no installer and no dependencies.
+2. To move the window, drag it from anywhere. In borderless mode, the edges resize it and a double-click maximizes it.
+3. **Right-click** opens the menu, in groups (window, data, Windows integration, app):
+   - **Always on top**
+   - **Borderless**
+   - **Opacity:** from 100 % down to 60 %
+   - **Show GPU:** turns the GPU panel on or off. It uses Windows PDH and costs about 9 MB of memory. When off, the card disappears and the other cards get taller; the window size does not change. PDH memory is only released when the app restarts
+   - **Interval:** 0.5 s, 1 s, 2 s or 5 s
+   - **Tray icon:** turns the icon with the CPU, memory and disk bars on or off. Turning it off brings back a window that was hidden through the icon
+   - **Start with Windows:** opens resmonl when you sign in to Windows (the user's `Run` registry key, no administrator needed). If the `.exe` moves to another folder, check it again
+   - **Language:** automatic (follows the Windows language; English if it is not one of the supported ones), Portuguese, English, Spanish, German, French or Italian. The change takes effect immediately
+   - **Restore defaults...:** resets the options (including the language), the alert limits and the window size to their defaults, keeping the position
+   - **About...:** name, version, author, license and build date
+   - **Exit**
 
-### Configurações (`resmonl.ini`)
+### Settings (`resmonl.ini`)
 
-As opções do menu, a posição e o tamanho da janela são salvos em `resmonl.ini`:
+The menu options and the window position and size are saved in `resmonl.ini`:
 
-- Se já existir um `resmonl.ini` na pasta do `.exe` (mesmo vazio), ele é usado. É o **modo portátil**: crie um arquivo vazio com esse nome ao lado do `.exe` para ativá-lo.
-- Senão, o app usa `%APPDATA%\resmonl\resmonl.ini`.
+- If a `resmonl.ini` already exists in the `.exe` folder (even an empty one), it is used. This is **portable mode**: create an empty file with that name next to the `.exe` to turn it on.
+- Otherwise, the app uses `%APPDATA%\resmonl\resmonl.ini`.
 
-Os limites do alerta de memória só podem ser ajustados editando o arquivo. Edite com o resmonl fechado, porque ele regrava o `.ini` ao sair.
+The memory alert limits can only be changed by editing the file. Edit it with resmonl closed, because it rewrites the `.ini` on exit.
 
-| Chave | Padrão | Descrição |
+| Key | Default | Description |
 |---|---|---|
-| `Interval` | `1000` | Intervalo entre amostras, em ms: 500, 1000, 2000 ou 5000 |
-| `TopMost` | `0` | Sempre no topo (0/1) |
-| `Opacity` | `100` | Opacidade, de 40 a 100 (%) |
-| `Borderless` | `1` | Janela sem bordas (0/1) |
-| `UsePdh` | `0` | Painel da GPU via PDH (0/1) |
-| `Tray` | `1` | Ícone na bandeja (0/1) |
-| `Language` | `auto` | Idioma da interface: `auto` (segue o Windows), `pt`, `en`, `es`, `de`, `fr` ou `it` |
-| `CommitWarn` / `CommitCrit` | `80` / `90` | Alerta de commit, em % do limite de commit |
-| `RamWarn` / `RamCrit` | `90` / `95` | Alerta de RAM física em uso, em % |
-| `MemHysteresis` | `5` | Quantos pontos o valor precisa recuar para o alerta apagar (0 a 20) |
-| `X`, `Y`, `W`, `H` | — | Posição e tamanho da janela, em pixels |
+| `Interval` | `1000` | Time between samples, in ms: 500, 1000, 2000 or 5000 |
+| `TopMost` | `0` | Always on top (0/1) |
+| `Opacity` | `100` | Opacity, from 40 to 100 (%) |
+| `Borderless` | `1` | Borderless window (0/1) |
+| `UsePdh` | `0` | GPU panel through PDH (0/1) |
+| `Tray` | `1` | Tray icon (0/1) |
+| `Language` | `auto` | Interface language: `auto` (follows Windows), `pt`, `en`, `es`, `de`, `fr` or `it` |
+| `CommitWarn` / `CommitCrit` | `80` / `90` | Commit alert, in % of the commit limit |
+| `RamWarn` / `RamCrit` | `90` / `95` | Physical RAM in use alert, in % |
+| `MemHysteresis` | `5` | How many points the value must drop for the alert to clear (0 to 20) |
+| `X`, `Y`, `W`, `H` | — | Window position and size, in pixels |
 
-Valores fora da faixa voltam ao padrão.
+Out-of-range values fall back to the default.
 
-### Requisitos
+### Requirements
 
-- Windows 10 1809 ou mais recente, ou Windows 11, em 64 bits.
+- Windows 10 1809 or later, or Windows 11, 64-bit.
 
-## Como compilar
+## Building
 
-### Ferramentas necessárias
+### Required tools
 
-| Ferramenta | Para quê | Link |
+| Tool | What for | Link |
 |---|---|---|
-| **LLVM-MinGW (variante UCRT)** | Compilador `clang`, linker `lld` e `windres` (compila o ícone e o manifesto) | <https://github.com/mstorsjo/llvm-mingw> |
-| Git (opcional) | Clonar o repositório | <https://git-scm.com/download/win> |
+| **LLVM-MinGW (UCRT variant)** | `clang` compiler, `lld` linker and `windres` (compiles the icon and the manifest) | <https://github.com/mstorsjo/llvm-mingw> |
+| Git (optional) | Cloning the repository | <https://git-scm.com/download/win> |
 
-Não é preciso ter o Visual Studio nem o Windows SDK: o LLVM-MinGW já traz os cabeçalhos e as bibliotecas do Win32.
+You don't need Visual Studio or the Windows SDK: LLVM-MinGW already ships the Win32 headers and libraries.
 
-### Instalação do LLVM-MinGW
+### Installing LLVM-MinGW
 
-**Opção 1: winget (recomendada)**
+**Option 1: winget (recommended)**
 
 ```powershell
 winget install MartinStorsjo.LLVM-MinGW.UCRT
 ```
 
-O winget coloca a pasta `bin` do pacote no `PATH`. Depois, abra um **novo** terminal para que o `PATH` seja recarregado.
+winget adds the package's `bin` folder to `PATH`. Then open a **new** terminal so the `PATH` is reloaded.
 
-**Opção 2: manual**
+**Option 2: manual**
 
-1. Na página de [releases](https://github.com/mstorsjo/llvm-mingw/releases), baixe o arquivo `llvm-mingw-<versão>-ucrt-x86_64.zip`.
-2. Extraia, por exemplo, em `C:\llvm-mingw`.
-3. Adicione `C:\llvm-mingw\bin` ao `PATH` do usuário (Configurações → Sistema → Sobre → Configurações avançadas do sistema → Variáveis de Ambiente).
-4. Abra um novo terminal.
+1. On the [releases](https://github.com/mstorsjo/llvm-mingw/releases) page, download `llvm-mingw-<version>-ucrt-x86_64.zip`.
+2. Extract it, for example to `C:\llvm-mingw`.
+3. Add `C:\llvm-mingw\bin` to the user `PATH` (Settings → System → About → Advanced system settings → Environment Variables).
+4. Open a new terminal.
 
-**Para conferir a instalação:**
+**To check the installation:**
 
 ```powershell
 clang --version
 windres --version
 ```
 
-### Compilação
+### Compiling
 
-Na pasta do projeto, pelo Prompt de Comando ou pelo PowerShell:
-
-```bat
-build.bat            :: release (padrão): build\resmonl.exe, otimizado para tamanho
-build.bat debug      :: debug: build\resmonl.exe sem otimização + build\resmonl.pdb
-build.bat probe      :: ferramenta de console: build\resmonl-probe.exe
-```
-
-Pelo PowerShell, fora da pasta do projeto, use o caminho completo, por exemplo `cmd /c C:\caminho\resmonl\build.bat`.
-
-O `resmonl-probe.exe` é uma ferramenta de diagnóstico. Ele imprime as amostras no console, o custo de cada coletor em microssegundos e a memória usada. Também lista os discos físicos e diz quais entram no total:
+In the project folder, from Command Prompt or PowerShell:
 
 ```bat
-build\resmonl-probe.exe [amostras] [intervalo_ms] [nopdh]
+build.bat            :: release (default): build\resmonl.exe, optimized for size
+build.bat debug      :: debug: build\resmonl.exe without optimization + build\resmonl.pdb
+build.bat probe      :: console tool: build\resmonl-probe.exe
 ```
 
-### Para conferir o resultado
+From PowerShell, outside the project folder, use the full path, for example `cmd /c C:\path\resmonl\build.bat`.
 
-O `.exe` só deve depender de DLLs do sistema e do UCRT (`api-ms-win-crt-*`, que faz parte do Windows 10 e 11):
+`resmonl-probe.exe` is a diagnostic tool. It prints the samples to the console, the cost of each collector in microseconds and the memory used. It also lists the physical disks and says which ones count toward the total:
+
+```bat
+build\resmonl-probe.exe [samples] [interval_ms] [nopdh]
+```
+
+### Checking the result
+
+The `.exe` should depend only on system DLLs and the UCRT (`api-ms-win-crt-*`, which is part of Windows 10 and 11):
 
 ```powershell
 llvm-objdump -p build\resmonl.exe | Select-String "DLL Name"
 ```
 
-## Estrutura do código
+## Code layout
 
 ```
-build.bat            script de build (release, debug, probe)
-res/                 ícone, manifesto (DPI per-monitor v2) e .rc
-src/main.c           janela, menu, timer e configurações aplicadas
-src/render.c         desenho dos painéis com GDI (backbuffer, sem alocação por quadro)
-src/config.c         leitura e gravação do resmonl.ini
-src/autostart.c      iniciar com o Windows (registro Run do usuário)
-src/tray.c           ícone na bandeja (barras de CPU, memória e disco)
-src/lang.c           textos da interface em 6 idiomas (embutidos)
-src/ring.h           buffers circulares das séries (memória estática)
-src/collect/         coletores: cpu, mem, disk, net e pdh (GPU)
-src/probe.c          ferramenta de console resmonl-probe
-ROADMAP.md           escopo, decisões, metas de leveza e fases
+build.bat            build script (release, debug, probe)
+res/                 icon, manifest (per-monitor v2 DPI) and .rc
+src/main.c           window, menu, timer and applied settings
+src/render.c         panel drawing with GDI (backbuffer, no per-frame allocation)
+src/config.c         reading and writing resmonl.ini
+src/autostart.c      start with Windows (user Run registry key)
+src/tray.c           tray icon (CPU, memory and disk bars)
+src/lang.c           interface text in 6 languages (built in)
+src/ring.h           ring buffers for the series (static memory)
+src/collect/         collectors: cpu, mem, disk, net and pdh (GPU)
+src/probe.c          resmonl-probe console tool
+ROADMAP.md           scope, decisions, lightness targets and phases
 ```
 
-## Licença
+## License
 
 [MIT](LICENSE) © 2026 Edison Henrique Andreassy
