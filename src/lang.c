@@ -1,6 +1,6 @@
 /* Tabelas de texto, uma por idioma, indexadas por StrId. Para um idioma novo:
  * um valor no enum de lang.h, uma tabela aqui (com todos os StrId), uma linha
- * em TABLES, o LANGID em lang_set e o nome nativo em LANG_NAMES (main.c). */
+ * em TABLES, o LANGID em lang_set e o nome nativo em LANG_NAMES e LANG_MENU_ORDER (main.c). */
 #include <windows.h>
 #include "lang.h"
 

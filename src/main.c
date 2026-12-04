@@ -56,6 +56,11 @@ static const wchar_t *INTERVAL_TXT[] = { NULL /* tr(S_INTERVAL_HALF) */, L"1 s",
 static const wchar_t *LANG_NAMES[UI_LANG_COUNT] = {
     NULL, L"Português", L"English", L"Español", L"Deutsch", L"Français", L"Italiano",
 };
+/* Ordem do submenu: automático primeiro, depois os nomes nativos em ordem
+ * alfabética. Os valores UI_LANG_* (e o .ini) não mudam. */
+static const int LANG_MENU_ORDER[UI_LANG_COUNT] = {
+    UI_LANG_AUTO, UI_LANG_DE, UI_LANG_EN, UI_LANG_ES, UI_LANG_FR, UI_LANG_IT, UI_LANG_PT,
+};
 static const int OPACITIES[] = { 100, 90, 80, 70, 60 };
 #define COUNT(a) ((int)(sizeof(a) / sizeof((a)[0])))
 
@@ -312,10 +317,14 @@ static void show_menu(HWND hwnd, int x, int y)
         CheckMenuRadioItem(mo, IDM_OPACITY, IDM_OPACITY + COUNT(OPACITIES) - 1,
                            IDM_OPACITY + cur_o, MF_BYCOMMAND);
 
-    for (int i = 0; i < UI_LANG_COUNT; i++)
-        AppendMenuW(ml, MF_STRING, IDM_LANG + i, i ? LANG_NAMES[i] : tr(S_MENU_LANG_AUTO));
-    CheckMenuRadioItem(ml, IDM_LANG, IDM_LANG + UI_LANG_COUNT - 1, IDM_LANG + cfg.lang,
-                       MF_BYCOMMAND);
+    int cur_l = 0;
+    for (int i = 0; i < UI_LANG_COUNT; i++) {
+        int l = LANG_MENU_ORDER[i];
+        AppendMenuW(ml, MF_STRING, IDM_LANG + l, l ? LANG_NAMES[l] : tr(S_MENU_LANG_AUTO));
+        if (l == cfg.lang) cur_l = i;
+    }
+    /* Por posição: os IDs não seguem a ordem do submenu. */
+    CheckMenuRadioItem(ml, 0, UI_LANG_COUNT - 1, cur_l, MF_BYPOSITION);
 
     /* Grupos: janela, dados, integração com o Windows, app, Sair. Em cada
      * grupo, os itens marcáveis vêm antes do submenu. */

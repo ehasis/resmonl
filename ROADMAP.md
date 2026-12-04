@@ -139,7 +139,7 @@ exmon-probe.exe [amostras] [intervalo_ms]` (em vez de um modo `--console`: o app
   - Intervalo ▸ 0,5 s / 1 s / 2 s / 5 s
   - ✓ Ícone na bandeja
   - ✓ Iniciar com o Windows (registro `Run` do usuário; marcado só se apontar para este `.exe` e não estiver desabilitado no Gerenciador de Tarefas; ao marcar, limpa esse "Desabilitado". Não é afetado por "Restaurar padrões")
-  - Idioma ▸ Automático / Português / English / Español / Deutsch / Français / Italiano
+  - Idioma ▸ Automático / Deutsch / English / Español / Français / Italiano / Português (nomes nativos em ordem alfabética)
   - Restaurar padrões... (com confirmação): volta todas as opções, os limites do alerta e o tamanho da janela ao padrão, mantendo a posição
   - Sair
 - [x] Transparência via `WS_EX_LAYERED` + `SetLayeredWindowAttributes` (o `WS_EX_LAYERED` é removido em 100 %)
