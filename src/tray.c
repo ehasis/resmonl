@@ -1,5 +1,5 @@
-/* Ícone na bandeja: duas barras verticais, CPU e memória, uma faixa por pixel
- * de altura do ícone (16 a 100 % de DPI).
+/* Ícone na bandeja: três barras verticais (CPU, memória e disco, na ordem da
+ * janela), uma faixa por pixel de altura do ícone (16 a 100 % de DPI).
  *
  * Custo: o NIM_MODIFY é uma chamada síncrona ao Explorer (≈ 0,2 ms, medido), por
  * isso o ícone só é reenviado quando a imagem muda (alguma barra muda de faixa
@@ -23,7 +23,8 @@ static int     t_added;
 static int     t_size;           /* lado do ícone, em px */
 static HBITMAP t_color, t_mask;
 static DWORD  *t_px;             /* pixels do t_color (BGRA, de cima para baixo) */
-static int     t_cpu = -1, t_mem = -1, t_lvl = -1;  /* imagem enviada; -1 = nenhuma */
+static int     t_band[TRAY_BARS] = { -1, -1, -1 };  /* imagem enviada; -1 = nenhuma */
+static int     t_lvl = -1;
 static wchar_t t_tipbuf[128];
 
 static DWORD argb(COLORREF c)
@@ -51,22 +52,26 @@ static int band(float pct, int prev)
     return (int)(v + 0.5f);
 }
 
-/* Desenha as barras direto nos pixels do DIB (sem chamadas GDI de desenho). */
+/* Desenha as barras direto nos pixels do DIB (sem chamadas GDI de desenho).
+ * 16 px: 4 + 2 + 4 + 2 + 4; em tamanhos que não dividem, sobra margem nas bordas. */
 static void paint(void)
 {
-    int s = t_size, w = (s - s / 8) / 2, x2 = s - w;  /* 16 px: 7 + 2 + 7 */
-    DWORD bg = argb(COL_BG), cc = argb(COL_CPU);
-    DWORD mc = argb(t_lvl == 2 ? COL_CRIT : t_lvl == 1 ? COL_WARN : COL_MEM);
-    for (int y = 0; y < s; y++) {
-        int h = s - y;  /* linha contada de baixo, a partir de 1 */
-        DWORD *row = t_px + y * s;
-        for (int x = 0; x < s; x++) {
-            if (x < w)
-                row[x] = h <= t_cpu ? cc : bg;
-            else if (x >= x2)
-                row[x] = h <= t_mem ? mc : bg;
-            else
-                row[x] = 0;  /* vão transparente */
+    int s = t_size, gap = s / 8, w = (s - gap * (TRAY_BARS - 1)) / TRAY_BARS;
+    int x0 = (s - w * TRAY_BARS - gap * (TRAY_BARS - 1)) / 2;
+    DWORD bg = argb(COL_BG);
+    DWORD col[TRAY_BARS] = {
+        argb(COL_CPU),
+        argb(t_lvl == 2 ? COL_CRIT : t_lvl == 1 ? COL_WARN : COL_MEM),
+        argb(COL_DISK),
+    };
+    memset(t_px, 0, (size_t)s * (size_t)s * sizeof *t_px);  /* vãos e margens transparentes */
+    for (int b = 0; b < TRAY_BARS; b++) {
+        int left = x0 + b * (w + gap);
+        for (int y = 0; y < s; y++) {
+            DWORD c = s - y <= t_band[b] ? col[b] : bg;  /* s - y: linha contada de baixo */
+            DWORD *row = t_px + y * s + left;
+            for (int x = 0; x < w; x++)
+                row[x] = c;
         }
     }
 }
@@ -132,26 +137,29 @@ void tray_init(HWND hwnd, UINT callback_msg)
     t_px = bits;
     if (!t_tipbuf[0])
         lstrcpyW(t_tipbuf, L"rexmon");
-    if (t_cpu < 0) t_cpu = 0;
-    if (t_mem < 0) t_mem = 0;
+    for (int b = 0; b < TRAY_BARS; b++) {
+        if (t_band[b] < 0) t_band[b] = 0;
+        if (t_band[b] > t_size) t_band[b] = t_size;  /* o tamanho pode ter mudado */
+    }
     if (t_lvl < 0) t_lvl = 0;
-    if (t_cpu > t_size) t_cpu = t_size;  /* o tamanho pode ter mudado */
-    if (t_mem > t_size) t_mem = t_size;
     paint();
     /* Sem Explorer (logon ainda em curso), o NIM_ADD falha: o TaskbarCreated
      * chama tray_init de novo quando a barra de tarefas aparecer. */
     push_icon(NIM_ADD, NIF_MESSAGE | NIF_TIP);
 }
 
-void tray_update(float cpu_pct, float mem_pct, int mem_level)
+void tray_update(const float pct[TRAY_BARS], int mem_level)
 {
     if (!t_added)
         return;
-    int c = band(cpu_pct, t_cpu), m = band(mem_pct, t_mem);
-    if (c == t_cpu && m == t_mem && mem_level == t_lvl)
+    int changed = mem_level != t_lvl;
+    for (int b = 0; b < TRAY_BARS; b++) {
+        int v = band(pct[b], t_band[b]);
+        changed |= v != t_band[b];
+        t_band[b] = v;
+    }
+    if (!changed)
         return;
-    t_cpu = c;
-    t_mem = m;
     t_lvl = mem_level;
     paint();
     push_icon(NIM_MODIFY, 0);

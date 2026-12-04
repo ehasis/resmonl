@@ -5,7 +5,7 @@
  * O PDH (só GPU/VRAM) demora cerca de 2 s para iniciar: roda numa thread de init que termina
  * sozinha e avisa a janela com WM_APP_PDH_READY. Todo o resto roda na thread da UI.
  * Configurações: rexmon.ini (config.c), alteradas pelo menu do botão direito.
- * Bandeja (tray.c): barras de CPU e memória; clique mostra/oculta a janela,
+ * Bandeja (tray.c): barras de CPU, memória e disco; clique mostra/oculta a janela,
  * botão direito abre o mesmo menu. */
 #include <windows.h>
 #include <shellapi.h>
@@ -159,13 +159,23 @@ static void apply_borderless(HWND hwnd)
                  SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
+/* Barras da bandeja a partir da última amostra (disco = % de tempo ativo, 0 sem disco). */
+static void tray_push(void)
+{
+    const Sample *s = &model.last;
+    float pct[TRAY_BARS];
+    pct[TRAY_CPU]  = s->cpu_pct;
+    pct[TRAY_MEM]  = s->mem_pct;
+    pct[TRAY_DISK] = (s->flags & SAMPLE_HAS_DISK) ? s->disk_active_pct : 0.0f;
+    tray_update(pct, model.ram_level > model.commit_level ? model.ram_level : model.commit_level);
+}
+
 /* Liga/desliga o ícone. Sem ícone, a janela oculta pela bandeja volta a aparecer. */
 static void apply_tray(HWND hwnd)
 {
     if (cfg.tray) {
         tray_init(hwnd, WM_APP_TRAY);
-        int lvl = model.ram_level > model.commit_level ? model.ram_level : model.commit_level;
-        tray_update(model.last.cpu_pct, model.last.mem_pct, lvl);
+        tray_push();
     } else {
         tray_free();
         if (!IsWindowVisible(hwnd))
@@ -383,8 +393,7 @@ static void on_tick(HWND hwnd)
     if (model.pdh_ready)
         ring_push(&model.gpu, s.gpu_pct);
     if (cfg.tray) {
-        tray_update(s.cpu_pct, s.mem_pct,
-                    model.ram_level > model.commit_level ? model.ram_level : model.commit_level);
+        tray_push();
         /* A dica só é atualizada com o mouse por perto: fora isso, nenhum NIM_MODIFY. */
         if (GetTickCount() - tray_hover < TIP_HOVER_MS)
             update_tip();

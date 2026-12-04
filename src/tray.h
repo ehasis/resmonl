@@ -1,4 +1,4 @@
-/* Ícone na bandeja: duas barras verticais (CPU à esquerda, memória à direita). */
+/* Ícone na bandeja: três barras verticais (CPU, memória e disco, da esquerda para a direita). */
 #ifndef REXMON_TRAY_H
 #define REXMON_TRAY_H
 
@@ -10,9 +10,11 @@
 void tray_init(HWND hwnd, UINT callback_msg);
 void tray_free(void);   /* remove o ícone e libera o bitmap; pode ser chamada sem init */
 
-/* Barras em % (0..100); mem_level: 0 normal, 1 atenção, 2 crítico (cor da barra
- * da memória). Só fala com o Explorer quando a imagem muda. */
-void tray_update(float cpu_pct, float mem_pct, int mem_level);
+enum { TRAY_CPU, TRAY_MEM, TRAY_DISK, TRAY_BARS };
+
+/* Barras em % (0..100), indexadas por TRAY_*; mem_level: 0 normal, 1 atenção,
+ * 2 crítico (cor da barra da memória). Só fala com o Explorer quando a imagem muda. */
+void tray_update(const float pct[TRAY_BARS], int mem_level);
 void tray_tip(const wchar_t *tip);  /* só fala com o Explorer quando o texto muda */
 
 #endif

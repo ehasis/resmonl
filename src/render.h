@@ -19,6 +19,7 @@ typedef struct {
 /* Cores compartilhadas com o ícone da bandeja (tray.c). */
 #define COL_CPU   RGB(0x39, 0xb8, 0xe3)  /* ciano */
 #define COL_MEM   RGB(0x5c, 0x9e, 0xfa)  /* azul */
+#define COL_DISK  RGB(0x85, 0xc0, 0x22)  /* verde-limão */
 #define COL_BG    RGB(0x1e, 0x1f, 0x24)
 #define COL_WARN  RGB(0xf2, 0xc0, 0x3c)  /* alerta de memória: atenção (amarelo) */
 #define COL_CRIT  RGB(0xf0, 0x4a, 0x4a)  /* alerta de memória: crítico (vermelho) */

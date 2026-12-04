@@ -5,10 +5,10 @@
 **Fase atual:** 4, Endurecimento e otimização (`ROADMAP.md` §4), em andamento
 
 ## Feito nesta rodada
-- Ícone na bandeja (`src/tray.c`, decisão 8): barra dupla CPU/memória, uma faixa por pixel de altura, com histerese; a barra da memória fica amarela/vermelha com o alerta. Clique mostra/oculta a janela, botão direito abre o menu, dica com os valores (atualizada só com o mouse por perto). `Tray=1` no `.ini` e item de menu; volta sozinho no `TaskbarCreated`
+- Ícone na bandeja (`src/tray.c`, decisão 8): três barras, CPU, memória e disco (% de tempo ativo), uma faixa por pixel de altura, com histerese; a barra da memória fica amarela/vermelha com o alerta. Clique mostra/oculta a janela, botão direito abre o menu, dica com os valores (atualizada só com o mouse por perto). `Tray=1` no `.ini` e item de menu; volta sozinho no `TaskbarCreated`
 - Regra dos objetos GDI revista (`CLAUDE.md`, `ROADMAP.md` §3): o HICON é criado e destruído na mesma chamada, só quando a imagem muda
-- Medido: `.exe` com 53,7 KB (+3,7 KB); com o ícone, +0,3 MB de private bytes (1,9 MB), +1,5 MB de working set (10,4 MB) e +2 objetos GDI (31). Handles constantes após 20 `TaskbarCreated` e 40 s de carga oscilante
-- Testado: barras, cores de atenção e crítico, dica, clique (oculta/mostra) e menu pela bandeja
+- Medido: `.exe` com 54,3 KB (+4,3 KB com a bandeja); com o ícone, +0,3 MB de private bytes (1,9 MB), +1,5 MB de working set (10,4 MB) e +2 objetos GDI (31). Handles constantes após 20 `TaskbarCreated` e 40 s de carga oscilante
+- Testado: barras (disco sob carga de gravação paralela), cores de atenção e crítico, dica, clique (oculta/mostra) e menu pela bandeja
 
 ## Próximo passo
 1. Fase 4: teste de 24 h (handles/GDI/RAM, agora com a bandeja), medição de CPU por 10 min (com e sem PDH), casos de borda (suspensão, NIC/disco USB entrando/saindo, sem GPU)

@@ -9,7 +9,7 @@ enum { C_CPU, C_MEM, C_DISK, C_RX, C_TX, C_GPU, C_COUNT };
 static const COLORREF SERIES[C_COUNT] = {
     COL_CPU,                /* CPU    ciano         */
     COL_MEM,                /* MEM    azul          */
-    RGB(0x85, 0xc0, 0x22),  /* DISCO  verde-limão   */
+    COL_DISK,               /* DISCO  verde-limão   */
     RGB(0xf5, 0x62, 0x8e),  /* REDE ↓ rosa          */
     RGB(0xfb, 0xb4, 0xc9),  /* REDE ↑ rosa claro    */
     RGB(0xde, 0x68, 0xf2),  /* GPU    magenta       */

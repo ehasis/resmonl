@@ -1,6 +1,6 @@
 # rexmon
 
-Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráficos ao vivo (CPU, memória, disco, rede e GPU) e um ícone na bandeja com as barras de CPU e memória. É escrito em C, só com Win32 + GDI, sem frameworks nem DLLs externas: um único `.exe` de cerca de 54 KB.
+Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráficos ao vivo (CPU, memória, disco, rede e GPU) e um ícone na bandeja com as barras de CPU, memória e disco. É escrito em C, só com Win32 + GDI, sem frameworks nem DLLs externas: um único `.exe` de cerca de 54 KB.
 
 ## O que ele mostra
 
@@ -28,7 +28,7 @@ Ter o commit acima da RAM física é normal: os programas reservam mais memória
 
 ### Ícone na bandeja
 
-Duas barras verticais, como as do Gerenciador de Tarefas: **CPU** (ciano) à esquerda e **memória** (RAM em uso, azul) à direita. A barra da memória fica **amarela** ou **vermelha** junto com o alerta de memória.
+Três barras verticais, como as do Gerenciador de Tarefas: **CPU** (ciano), **memória** (RAM em uso, azul) e **disco** (% de tempo ativo, verde-limão). A barra da memória fica **amarela** ou **vermelha** junto com o alerta de memória.
 
 - **Clique:** oculta a janela ou a traz de volta.
 - **Botão direito:** abre o mesmo menu da janela.
@@ -58,7 +58,7 @@ O PDH, a API de contadores de desempenho do Windows, custa cerca de 9 MB e 2 s n
    - **Sempre no topo**
    - **Sem bordas**
    - **GPU (PDH):** liga ou desliga o painel da GPU. Desligado, o card some e os outros cards ficam mais altos; o tamanho da janela não muda. A memória do PDH só é liberada ao reiniciar o app
-   - **Ícone na bandeja:** liga ou desliga o ícone com as barras de CPU e memória. Ao desligar, a janela oculta pelo ícone volta a aparecer
+   - **Ícone na bandeja:** liga ou desliga o ícone com as barras de CPU, memória e disco. Ao desligar, a janela oculta pelo ícone volta a aparecer
    - **Iniciar com o Windows:** abre o rexmon ao entrar no Windows (registro `Run` do usuário, sem precisar de administrador). Se o `.exe` mudar de pasta, marque de novo
    - **Restaurar padrões...:** volta as opções, os limites do alerta e o tamanho da janela ao padrão, mantendo a posição
    - **Sair**
@@ -161,7 +161,7 @@ src/main.c           janela, menu, timer e configurações aplicadas
 src/render.c         desenho dos painéis com GDI (backbuffer, sem alocação por quadro)
 src/config.c         leitura e gravação do rexmon.ini
 src/autostart.c      iniciar com o Windows (registro Run do usuário)
-src/tray.c           ícone na bandeja (barras de CPU e memória)
+src/tray.c           ícone na bandeja (barras de CPU, memória e disco)
 src/ring.h           buffers circulares das séries (memória estática)
 src/collect/         coletores: cpu, mem, disk, net e pdh (GPU)
 src/probe.c          ferramenta de console rexmon-probe

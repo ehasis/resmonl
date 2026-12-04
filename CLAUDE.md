@@ -21,7 +21,7 @@ Monitor de recursos ultraleve para Windows: uma janela compacta com 5 gráficos 
 - PDH: use sempre `PdhAddEnglishCounterW`, porque os nomes de contadores são localizados (pt-BR). O PDH custa ≈ 9 MB e cerca de 2 s no init, de forma fixa (medido); foi aceito para manter o código simples.
 - O PDH só é usado para GPU/VRAM; o disco vem de `IOCTL_DISK_PERFORMANCE` (`disk.c`), sempre ativo. `UsePdh=0` no `.ini` (ou o item de menu "GPU (PDH)") desliga o PDH. A `pdh.dll` continua importada estaticamente (é barata); o custo está no catálogo, carregado no primeiro `PdhAdd*Counter`.
 - Mantenha as coisas simples: entre otimização complexa e subir a meta, o usuário prefere subir a meta.
-- Escopo v1 = só totais agregados + configurações básicas + ícone na bandeja (barra dupla CPU/memória). Itens do backlog (minimizar para a bandeja, alertas, CSV, métricas por processo...) **não** entram sem decisão explícita do usuário.
+- Escopo v1 = só totais agregados + configurações básicas + ícone na bandeja (barras de CPU, memória e disco). Itens do backlog (minimizar para a bandeja, alertas, CSV, métricas por processo...) **não** entram sem decisão explícita do usuário.
 
 ## Build
 - Toolchain: **LLVM-MinGW** (clang + lld + windres, UCRT), instalado via winget e presente no PATH. O MSVC não está instalado.
