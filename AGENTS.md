@@ -3,11 +3,11 @@
 Monitor de recursos ultraleve para Windows: uma janela compacta com 5 gráficos ao vivo (CPU, memória, disco, rede e GPU), em C Win32 puro + GDI.
 
 ## Comece por aqui
-1. Leia `status.md`: o handoff da última rodada (o que foi feito e o próximo passo).
+1. Leia `HANDOFF.md`: o handoff da última rodada (o que foi feito e o próximo passo).
 2. Consulte `ROADMAP.md` para escopo, arquitetura, fases, metas e riscos. Ele é a fonte da verdade do escopo.
 
 ## Ao encerrar uma rodada
-- **Reescreva `status.md` por inteiro**: fase atual, o que foi feito nesta rodada, o próximo passo e as pendências. Sem histórico e curto (≤ 20 linhas).
+- **Reescreva `HANDOFF.md` por inteiro**: fase atual, o que foi feito nesta rodada, o próximo passo e as pendências. Sem histórico e curto (≤ 20 linhas).
 - Marque os checkboxes concluídos em `ROADMAP.md`.
 - Se uma decisão de escopo mudar, atualize `ROADMAP.md` §1 (decisões) ou §8 (backlog).
 
@@ -31,7 +31,7 @@ Monitor de recursos ultraleve para Windows: uma janela compacta com 5 gráficos 
 - `resmonl-probe [n] [ms] [nopdh]` também lista os `PhysicalDrive` e diz quais entram no total de disco.
 - iphlpapi no MinGW: inclua `<winsock2.h>` e `<ws2ipdef.h>` **antes** de `<iphlpapi.h>`; sem isso, `MIB_IF_ROW2`/`GetIfTable2` não aparecem.
 - Para conferir as dependências: `llvm-objdump -p build\resmonl.exe | Select-String "DLL Name"`. Só podem aparecer DLLs do sistema e `api-ms-win-crt-*`.
-- Depois de cada build relevante, meça o tamanho do `.exe` e anote no `status.md` se ele mudar significativamente.
+- Depois de cada build relevante, meça o tamanho do `.exe` e anote no `HANDOFF.md` se ele mudar significativamente.
 - Para editar docs, prefira a ferramenta Edit. Em scripts Python, `\r` dentro de strings vira um retorno de carro (já corrompeu `build\resmonl.ini`). No Bash, `cmd //c build.bat` não acha o `.bat`: compile pelo PowerShell e não encadeie edições depois de um build que pode falhar.
 - Medição de RAM: `Get-Process resmonl` (WorkingSet64 / PrivateMemorySize64). Os nomes dos contadores PDH estão em pt-BR nesta máquina.
 

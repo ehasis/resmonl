@@ -1,4 +1,4 @@
-# Status (handoff)
+# Handoff
 
 > Ponto de partida para a próxima sessão. **Sobrescreva este arquivo inteiro** ao fim de cada rodada, sem manter histórico: o histórico fica no git.
 
