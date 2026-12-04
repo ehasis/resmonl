@@ -1,4 +1,8 @@
-# Resource Monitor Lite (resmonl)
+<h1><img src="docs/icon.png" width="48" height="48" align="absmiddle" alt=""> Resource Monitor Lite (resmonl)</h1>
+
+**A tiny Windows resource monitor: CPU, memory, disk, network and GPU graphs in a 63 KB `.exe`, using about 2 MB of RAM.**
+
+<p align="center"><img src="docs/screenshot.png" width="300" alt="resmonl window with the CPU, memory, disk, network and GPU graphs"></p>
 
 An **ultra-light** resource monitor for Windows: a compact window with 5 live graphs (CPU, memory, disk, network and GPU) and a tray icon with CPU, memory and disk bars. Written in C using only Win32 + GDI, with no frameworks and no external DLLs: a single `.exe` of about 63 KB, with the user interface in Portuguese, English, Spanish, German, French and Italian built in.
 
@@ -50,7 +54,7 @@ PDH, the Windows performance counter API, costs about 9 MB and 2 s at startup. T
 
 ## Usage
 
-1. Run `resmonl.exe`. There is no installer and no dependencies.
+1. Run `resmonl.exe`. There is no installer and no dependencies. Only one copy runs at a time: running it again brings the open window to the front, even when it is hidden in the tray.
 2. To move the window, drag it from anywhere. In borderless mode, the edges resize it and a double-click maximizes it.
 3. **Right-click** opens the menu, in groups (window, data, Windows integration, app):
    - **Always on top**
@@ -160,6 +164,7 @@ llvm-objdump -p build\resmonl.exe | Select-String "DLL Name"
 ```
 build.bat            build script (release, debug, probe)
 res/                 icon, manifest (per-monitor v2 DPI) and .rc
+docs/                README images (icon and screenshot)
 src/main.c           window, menu, timer and applied settings
 src/render.c         panel drawing with GDI (backbuffer, no per-frame allocation)
 src/config.c         reading and writing resmonl.ini
