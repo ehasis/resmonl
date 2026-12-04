@@ -12,6 +12,7 @@ Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráfi
 | 4 | Granularidade | **Só totais agregados**, uma série por recurso |
 | 5 | Extras | **Configurações básicas**: intervalo, sempre no topo, transparência e posição, persistidos em `.ini` |
 | 6 | Alerta de memória | **Commit no painel de memória + borda de alerta** (decisão do usuário, 2026-12-03): mostra `commit usado / limite` (em GB inteiros, sem a palavra "commit": `69%  ·  10 / 15 GB  ·  19 / 32 GB`); borda amarela em atenção e vermelha em crítico, com o trecho que disparou em vermelho. Limites no `.ini`. A taxa de leitura do pagefile (hard faults/s) fica no backlog |
+| 7 | Iniciar com o Windows | **Item de menu marcável** (decisão do usuário, 2026-12-04): valor `rexmon` em `HKCU\...\CurrentVersion\Run` (por usuário, sem admin). O estado fica no registro, não no `.ini`, e respeita o "Desabilitado" do Gerenciador de Tarefas (`StartupApproved\Run`) |
 
 **Fora do escopo da v1:** ícone na bandeja, alertas (exceto o de memória, decisão 6), log CSV, escolha de disco/NIC, métricas por núcleo, por dispositivo ou por processo, Linux e macOS (ver o [Backlog](#8-backlog-pós-v1)).
 
@@ -134,6 +135,7 @@ exmon-probe.exe [amostras] [intervalo_ms]` (em vez de um modo `--console`: o app
   - Transparência ▸ 100 / 90 / 80 / 70 / 60 %
   - ✓ Sem bordas
   - ✓ GPU (PDH)
+  - ✓ Iniciar com o Windows (registro `Run` do usuário; marcado só se apontar para este `.exe` e não estiver desabilitado no Gerenciador de Tarefas; ao marcar, limpa esse "Desabilitado". Não é afetado por "Restaurar padrões")
   - Restaurar padrões... (com confirmação): volta todas as opções, os limites do alerta e o tamanho da janela ao padrão, mantendo a posição
   - Sair
 - [x] Transparência via `WS_EX_LAYERED` + `SetLayeredWindowAttributes` (o `WS_EX_LAYERED` é removido em 100 %)

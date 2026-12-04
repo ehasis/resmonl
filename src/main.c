@@ -8,6 +8,7 @@
 #include <windows.h>
 #include <imm.h>
 #include <string.h>
+#include "autostart.h"
 #include "collect/collect.h"
 #include "config.h"
 #include "render.h"
@@ -35,6 +36,7 @@ enum {
     IDM_TOPMOST  = 300,
     IDM_BORDERLESS,
     IDM_PDH,
+    IDM_AUTOSTART,
     IDM_RESET,
     IDM_EXIT,
 };
@@ -221,6 +223,8 @@ static void show_menu(HWND hwnd, int x, int y)
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     AppendMenuW(m, MF_STRING | (cfg.use_pdh ? MF_CHECKED : 0), IDM_PDH, L"GPU (PDH)");
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
+    AppendMenuW(m, MF_STRING | (autostart_enabled() ? MF_CHECKED : 0), IDM_AUTOSTART,
+                L"Iniciar com o Windows");
     AppendMenuW(m, MF_STRING, IDM_RESET, L"Restaurar padrões...");
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     AppendMenuW(m, MF_STRING, IDM_EXIT, L"Sair");
@@ -247,6 +251,9 @@ static void show_menu(HWND hwnd, int x, int y)
         else
             pdh_stop();
         InvalidateRect(hwnd, NULL, FALSE);
+    } else if (cmd == IDM_AUTOSTART) {
+        autostart_set(!autostart_enabled());
+        return;  /* fica no registro, não no .ini */
     } else if (cmd == IDM_RESET) {
         reset_defaults(hwnd);
         return;  /* reset_defaults já grava */

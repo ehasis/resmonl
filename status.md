@@ -5,16 +5,15 @@
 **Fase atual:** 4, Endurecimento e otimização (`ROADMAP.md` §4), em andamento
 
 ## Feito nesta rodada
-- Padrões novos: `UsePdh=0`, `Borderless=1`, janela de 300×420 px lógicos (era 240×330)
-- `.ini`: só usa o da pasta do `.exe` se ele já existir (mesmo vazio); senão, `%APPDATA%\rexmon\rexmon.ini`. O app nunca cria o `.ini` na pasta do `.exe`
-- Menu: "Restaurar padrões..." (com confirmação) volta opções, limites do alerta e tamanho; mantém a posição
-- Memória: GB inteiros e sem a palavra "commit" (`95%  ·  14 / 15 GB  ·  25 / 32 GB`)
-- Testado: sem `.ini` no exe (criou no `%APPDATA%`), `.ini` vazio no exe (usado, `%APPDATA%` intocado), restaurar padrões via teclado e alerta crítico real de RAM (95 %)
-- `.exe` com 49 KB
+- Menu: "Iniciar com o Windows" (`src/autostart.c`): valor `rexmon` em `HKCU\...\CurrentVersion\Run`, sem admin. Marcado só se apontar para este `.exe` e não estiver "Desabilitado" no Gerenciador de Tarefas (`StartupApproved\Run`); ao marcar, limpa esse "Desabilitado"
+- Testado pelo menu: ligar, desligar e religar depois de desabilitado no Task Manager (registro conferido a cada passo; estado final: desligado)
+- `-ladvapi32` (a DLL já era carregada pelo processo: sem custo de RAM). `.exe` com 50 KB
+- README e ROADMAP (decisão 7) atualizados
 
 ## Próximo passo
 1. Fase 4: teste de 24 h (handles/GDI/RAM), medição de CPU por 10 min (com e sem PDH), casos de borda (suspensão, NIC/disco USB entrando/saindo, sem GPU)
 2. Testar com DPI ≠ 100 % e com mudança de monitor (inclui a espessura da borda de alerta)
+3. Confirmar num logon real que o rexmon abre sozinho com o item marcado
 
 ## Pendências / bloqueios
 - Usuário: conferir os valores contra o Task Manager (±5 %), incluindo o commit ("Confirmada" na aba Memória)

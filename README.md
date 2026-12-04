@@ -48,6 +48,7 @@ O PDH, a API de contadores de desempenho do Windows, custa cerca de 9 MB e 2 s n
    - **Sempre no topo**
    - **Sem bordas**
    - **GPU (PDH):** liga ou desliga o painel da GPU. A memória do PDH só é liberada ao reiniciar o app
+   - **Iniciar com o Windows:** abre o rexmon ao entrar no Windows (registro `Run` do usuário, sem precisar de administrador). Se o `.exe` mudar de pasta, marque de novo
    - **Restaurar padrões...:** volta as opções, os limites do alerta e o tamanho da janela ao padrão, mantendo a posição
    - **Sair**
 
@@ -147,6 +148,7 @@ res/                 ícone, manifesto (DPI per-monitor v2) e .rc
 src/main.c           janela, menu, timer e configurações aplicadas
 src/render.c         desenho dos painéis com GDI (backbuffer, sem alocação por quadro)
 src/config.c         leitura e gravação do rexmon.ini
+src/autostart.c      iniciar com o Windows (registro Run do usuário)
 src/ring.h           buffers circulares das séries (memória estática)
 src/collect/         coletores: cpu, mem, disk, net e pdh (GPU)
 src/probe.c          ferramenta de console rexmon-probe

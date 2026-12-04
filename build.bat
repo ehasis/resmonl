@@ -12,7 +12,7 @@ cd /d "%~dp0"
 if not exist build mkdir build
 
 set COLLECT=src\collect\collect.c src\collect\cpu.c src\collect\mem.c src\collect\net.c src\collect\disk.c src\collect\pdh.c
-set LIBS=-luser32 -lgdi32 -lkernel32 -lpdh -liphlpapi -limm32
+set LIBS=-luser32 -lgdi32 -lkernel32 -ladvapi32 -lpdh -liphlpapi -limm32
 set CBASE=-std=c11 -Wall -Wextra -Wno-unused-parameter -D_WIN32_WINNT=0x0A00 -DWINVER=0x0A00 -DUNICODE -D_UNICODE -DWIN32_LEAN_AND_MEAN
 set CREL=-Os -flto -ffunction-sections -fdata-sections -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-ident -DNDEBUG
 set LREL=-flto -s -Wl,--gc-sections -Wl,--icf=all -Wl,--build-id=none
@@ -32,7 +32,7 @@ if /i "%MODE%"=="debug" (
 )
 
 windres -O coff -i res\rexmon.rc -o build\rexmon.res || goto :fail
-clang %CFLAGS% src\main.c src\render.c src\config.c %COLLECT% build\rexmon.res -o build\rexmon.exe %LFLAGS% %LIBS% || goto :fail
+clang %CFLAGS% src\main.c src\render.c src\config.c src\autostart.c %COLLECT% build\rexmon.res -o build\rexmon.exe %LFLAGS% %LIBS% || goto :fail
 
 for %%F in (build\rexmon.exe) do echo [%MODE%] build\rexmon.exe = %%~zF bytes
 exit /b 0
