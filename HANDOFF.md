@@ -5,7 +5,7 @@
 **Current phase:** 4, Hardening and optimization (`ROADMAP.md` §4), in progress
 
 ## Done this round
-- Single instance (decision 10): named mutex `Localesmonl-{GUID}` before `config_load`; a second launch posts `WM_APP_SHOW` to the existing window (shows/restores it, brings it to the front) and exits. Tested: hidden, minimized and 3 launches at once always leave one process
+- Single instance (decision 10): named mutex `Localesmonl-{GUID}` before `config_load`; a second launch posts `WM_APP_SHOW` to the existing window (shows/restores it, brings it to the front) and exits. Tested: hidden, minimized and 3 launches at once always leave one process; user confirmed that a real launch brings the window back from the tray to the front
 - Testing note: this shell's `FindWindow` doesn't see resmonl's window (isolated desktop); use `(Get-Process resmonl).MainWindowHandle`
 - `.exe` at 63.0 KB (62 976 bytes, unchanged)
 
