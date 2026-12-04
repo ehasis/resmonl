@@ -167,3 +167,7 @@ src/collect/         coletores: cpu, mem, disk, net e pdh (GPU)
 src/probe.c          ferramenta de console resmonl-probe
 ROADMAP.md           escopo, decisões, metas de leveza e fases
 ```
+
+## Licença
+
+[MIT](LICENSE) © 2026 Edison Henrique Andreassy
