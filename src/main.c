@@ -47,8 +47,8 @@ enum {
     IDM_TRAY,
     IDM_AUTOSTART,
     IDM_RESET,
-    IDM_LANG     = 400,  /* + UI_LANG_* */
     IDM_EXIT,
+    IDM_LANG     = 400,  /* + UI_LANG_*; faixas com base própria ficam depois dos itens simples */
 };
 static const int INTERVALS[] = { 500, 1000, 2000, 5000 };
 static const wchar_t *INTERVAL_TXT[] = { NULL /* tr(S_INTERVAL_HALF) */, L"1 s", L"2 s", L"5 s" };
