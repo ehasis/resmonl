@@ -1,6 +1,6 @@
 /* Ícone na bandeja: três barras verticais (CPU, memória e disco, da esquerda para a direita). */
-#ifndef REXMON_TRAY_H
-#define REXMON_TRAY_H
+#ifndef RESMONL_TRAY_H
+#define RESMONL_TRAY_H
 
 #include <windows.h>
 

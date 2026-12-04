@@ -1,5 +1,5 @@
-/* rexmon-probe: ferramenta de console para validar os coletores.
- * Uso: rexmon-probe [amostras=10] [intervalo_ms=1000] [nopdh]
+/* resmonl-probe: ferramenta de console para validar os coletores.
+ * Uso: resmonl-probe [amostras=10] [intervalo_ms=1000] [nopdh]
  * Imprime cada amostra, o custo de cada coletor em µs e os private bytes.
  * No início, lista os PhysicalDrive e diz quais entram no total de disco.
  * Com "nopdh", o PDH (GPU) não é carregado (mostra o custo de memória sem ele). */

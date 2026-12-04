@@ -1,9 +1,9 @@
-/* Configurações persistidas em rexmon.ini. Se já existir um rexmon.ini ao lado
+/* Configurações persistidas em resmonl.ini. Se já existir um resmonl.ini ao lado
  * do .exe (mesmo vazio), ele é usado (modo portátil; se a pasta for somente
- * leitura, cai para o %APPDATA%). Senão, usa %APPDATA%\rexmon\rexmon.ini: o app
+ * leitura, cai para o %APPDATA%). Senão, usa %APPDATA%\resmonl\resmonl.ini: o app
  * nunca cria o .ini na pasta do .exe. */
-#ifndef REXMON_CONFIG_H
-#define REXMON_CONFIG_H
+#ifndef RESMONL_CONFIG_H
+#define RESMONL_CONFIG_H
 
 typedef struct {
     int interval_ms;  /* 500, 1000, 2000 ou 5000 */

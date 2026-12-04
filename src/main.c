@@ -1,10 +1,10 @@
-/* rexmon - monitor de recursos ultraleve para Windows.
+/* resmonl (Resource Monitor Lite) - monitor de recursos ultraleve para Windows.
  * UNICODE, WIN32_LEAN_AND_MEAN e _WIN32_WINNT vêm do build.bat.
  *
  * Fluxo: timer → collect_sample → rings → InvalidateRect → WM_PAINT (backbuffer).
  * O PDH (só GPU/VRAM) demora cerca de 2 s para iniciar: roda numa thread de init que termina
  * sozinha e avisa a janela com WM_APP_PDH_READY. Todo o resto roda na thread da UI.
- * Configurações: rexmon.ini (config.c), alteradas pelo menu do botão direito.
+ * Configurações: resmonl.ini (config.c), alteradas pelo menu do botão direito.
  * Bandeja (tray.c): barras de CPU, memória e disco; clique mostra/oculta a janela,
  * botão direito abre o mesmo menu. */
 #include <windows.h>
@@ -18,8 +18,8 @@
 #include "render.h"
 #include "tray.h"
 
-#define APP_CLASS L"rexmon"
-#define APP_TITLE L"rexmon"
+#define APP_CLASS L"resmonl"
+#define APP_TITLE L"Resource Monitor Lite"
 
 #define DEF_W 300        /* tamanho padrão, em pixels lógicos (96 DPI) */
 #define DEF_H 420

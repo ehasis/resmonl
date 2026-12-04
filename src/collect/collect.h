@@ -1,6 +1,6 @@
 /* Coletores de métricas: uma amostra agregada por recurso. */
-#ifndef REXMON_COLLECT_H
-#define REXMON_COLLECT_H
+#ifndef RESMONL_COLLECT_H
+#define RESMONL_COLLECT_H
 
 #include <stdint.h>
 

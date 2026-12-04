@@ -1,4 +1,4 @@
-# rexmon
+# Resource Monitor Lite (resmonl)
 
 Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráficos ao vivo (CPU, memória, disco, rede e GPU) e um ícone na bandeja com as barras de CPU, memória e disco. É escrito em C, só com Win32 + GDI, sem frameworks nem DLLs externas: um único `.exe` de cerca de 54 KB.
 
@@ -50,7 +50,7 @@ O PDH, a API de contadores de desempenho do Windows, custa cerca de 9 MB e 2 s n
 
 ## Uso
 
-1. Execute o `rexmon.exe`. Não há instalador nem dependências.
+1. Execute o `resmonl.exe`. Não há instalador nem dependências.
 2. Para mover a janela, arraste por qualquer ponto. No modo sem bordas, as beiradas redimensionam e o duplo clique maximiza.
 3. O **botão direito** abre o menu:
    - **Intervalo:** 0,5 s, 1 s, 2 s ou 5 s
@@ -59,18 +59,18 @@ O PDH, a API de contadores de desempenho do Windows, custa cerca de 9 MB e 2 s n
    - **Sem bordas**
    - **GPU (PDH):** liga ou desliga o painel da GPU. Desligado, o card some e os outros cards ficam mais altos; o tamanho da janela não muda. A memória do PDH só é liberada ao reiniciar o app
    - **Ícone na bandeja:** liga ou desliga o ícone com as barras de CPU, memória e disco. Ao desligar, a janela oculta pelo ícone volta a aparecer
-   - **Iniciar com o Windows:** abre o rexmon ao entrar no Windows (registro `Run` do usuário, sem precisar de administrador). Se o `.exe` mudar de pasta, marque de novo
+   - **Iniciar com o Windows:** abre o resmonl ao entrar no Windows (registro `Run` do usuário, sem precisar de administrador). Se o `.exe` mudar de pasta, marque de novo
    - **Restaurar padrões...:** volta as opções, os limites do alerta e o tamanho da janela ao padrão, mantendo a posição
    - **Sair**
 
-### Configurações (`rexmon.ini`)
+### Configurações (`resmonl.ini`)
 
-As opções do menu, a posição e o tamanho da janela são salvos em `rexmon.ini`:
+As opções do menu, a posição e o tamanho da janela são salvos em `resmonl.ini`:
 
-- Se já existir um `rexmon.ini` na pasta do `.exe` (mesmo vazio), ele é usado. É o **modo portátil**: crie um arquivo vazio com esse nome ao lado do `.exe` para ativá-lo.
-- Senão, o app usa `%APPDATA%\rexmon\rexmon.ini`.
+- Se já existir um `resmonl.ini` na pasta do `.exe` (mesmo vazio), ele é usado. É o **modo portátil**: crie um arquivo vazio com esse nome ao lado do `.exe` para ativá-lo.
+- Senão, o app usa `%APPDATA%\resmonl\resmonl.ini`.
 
-Os limites do alerta de memória só podem ser ajustados editando o arquivo. Edite com o rexmon fechado, porque ele regrava o `.ini` ao sair.
+Os limites do alerta de memória só podem ser ajustados editando o arquivo. Edite com o resmonl fechado, porque ele regrava o `.ini` ao sair.
 
 | Chave | Padrão | Descrição |
 |---|---|---|
@@ -131,17 +131,17 @@ windres --version
 Na pasta do projeto, pelo Prompt de Comando ou pelo PowerShell:
 
 ```bat
-build.bat            :: release (padrão): build\rexmon.exe, otimizado para tamanho
-build.bat debug      :: debug: build\rexmon.exe sem otimização + build\rexmon.pdb
-build.bat probe      :: ferramenta de console: build\rexmon-probe.exe
+build.bat            :: release (padrão): build\resmonl.exe, otimizado para tamanho
+build.bat debug      :: debug: build\resmonl.exe sem otimização + build\resmonl.pdb
+build.bat probe      :: ferramenta de console: build\resmonl-probe.exe
 ```
 
-Pelo PowerShell, fora da pasta do projeto, use o caminho completo, por exemplo `cmd /c C:\caminho\rexmon\build.bat`.
+Pelo PowerShell, fora da pasta do projeto, use o caminho completo, por exemplo `cmd /c C:\caminho\resmonl\build.bat`.
 
-O `rexmon-probe.exe` é uma ferramenta de diagnóstico. Ele imprime as amostras no console, o custo de cada coletor em microssegundos e a memória usada. Também lista os discos físicos e diz quais entram no total:
+O `resmonl-probe.exe` é uma ferramenta de diagnóstico. Ele imprime as amostras no console, o custo de cada coletor em microssegundos e a memória usada. Também lista os discos físicos e diz quais entram no total:
 
 ```bat
-build\rexmon-probe.exe [amostras] [intervalo_ms] [nopdh]
+build\resmonl-probe.exe [amostras] [intervalo_ms] [nopdh]
 ```
 
 ### Para conferir o resultado
@@ -149,7 +149,7 @@ build\rexmon-probe.exe [amostras] [intervalo_ms] [nopdh]
 O `.exe` só deve depender de DLLs do sistema e do UCRT (`api-ms-win-crt-*`, que faz parte do Windows 10 e 11):
 
 ```powershell
-llvm-objdump -p build\rexmon.exe | Select-String "DLL Name"
+llvm-objdump -p build\resmonl.exe | Select-String "DLL Name"
 ```
 
 ## Estrutura do código
@@ -159,11 +159,11 @@ build.bat            script de build (release, debug, probe)
 res/                 ícone, manifesto (DPI per-monitor v2) e .rc
 src/main.c           janela, menu, timer e configurações aplicadas
 src/render.c         desenho dos painéis com GDI (backbuffer, sem alocação por quadro)
-src/config.c         leitura e gravação do rexmon.ini
+src/config.c         leitura e gravação do resmonl.ini
 src/autostart.c      iniciar com o Windows (registro Run do usuário)
 src/tray.c           ícone na bandeja (barras de CPU, memória e disco)
 src/ring.h           buffers circulares das séries (memória estática)
 src/collect/         coletores: cpu, mem, disk, net e pdh (GPU)
-src/probe.c          ferramenta de console rexmon-probe
+src/probe.c          ferramenta de console resmonl-probe
 ROADMAP.md           escopo, decisões, metas de leveza e fases
 ```

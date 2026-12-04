@@ -11,7 +11,7 @@
 *.map
 
 # runtime
-rexmon.ini
+resmonl.ini
 
 # editor
 .vs/

@@ -136,7 +136,7 @@ void tray_init(HWND hwnd, UINT callback_msg)
     }
     t_px = bits;
     if (!t_tipbuf[0])
-        lstrcpyW(t_tipbuf, L"rexmon");
+        lstrcpyW(t_tipbuf, L"Resource Monitor Lite");
     for (int b = 0; b < TRAY_BARS; b++) {
         if (t_band[b] < 0) t_band[b] = 0;
         if (t_band[b] > t_size) t_band[b] = t_size;  /* o tamanho pode ter mudado */

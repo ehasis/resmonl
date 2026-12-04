@@ -6,7 +6,7 @@
  * 12 bytes por valor; o primeiro byte é par quando habilitado (02/06) e ímpar
  * quando desabilitado (03/07). Não é documentado, mas é estável desde o Windows 8. */
 #define APPROVED_KEY L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run"
-#define VALUE_NAME   L"rexmon"
+#define VALUE_NAME   L"resmonl"
 
 /* "<caminho do exe>" entre aspas (o caminho pode ter espaços). */
 static int run_command(wchar_t *out, DWORD n)

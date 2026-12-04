@@ -1,4 +1,4 @@
-# rexmon — Roadmap
+# Resource Monitor Lite (resmonl) — Roadmap
 
 Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráficos ao vivo (CPU, memória, disco, rede e GPU).
 
@@ -12,7 +12,7 @@ Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráfi
 | 4 | Granularidade | **Só totais agregados**, uma série por recurso |
 | 5 | Extras | **Configurações básicas**: intervalo, sempre no topo, transparência e posição, persistidos em `.ini` |
 | 6 | Alerta de memória | **Commit no painel de memória + borda de alerta** (decisão do usuário, 2026-12-03): mostra `commit usado / limite` (em GB inteiros, sem a palavra "commit": `69%  ·  10 / 15 GB  ·  19 / 32 GB`); borda amarela em atenção e vermelha em crítico, com o trecho que disparou em vermelho. Limites no `.ini`. A taxa de leitura do pagefile (hard faults/s) fica no backlog |
-| 7 | Iniciar com o Windows | **Item de menu marcável** (decisão do usuário, 2026-12-04): valor `rexmon` em `HKCU\...\CurrentVersion\Run` (por usuário, sem admin). O estado fica no registro, não no `.ini`, e respeita o "Desabilitado" do Gerenciador de Tarefas (`StartupApproved\Run`) |
+| 7 | Iniciar com o Windows | **Item de menu marcável** (decisão do usuário, 2026-12-04): valor `resmonl` em `HKCU\...\CurrentVersion\Run` (por usuário, sem admin). O estado fica no registro, não no `.ini`, e respeita o "Desabilitado" do Gerenciador de Tarefas (`StartupApproved\Run`) |
 | 8 | Ícone na bandeja | **Três barras, como a do Gerenciador de Tarefas** (decisão do usuário, 2026-12-04; o disco entrou na mesma data): CPU (turquesa), memória (RAM %, azul) e disco (% de tempo ativo, verde-limão), da esquerda para a direita (4 + 2 + 4 + 2 + 4 px a 16 px), uma faixa por pixel de altura do ícone (16 a 100 % de DPI), com histerese de ¼ de faixa. A barra da memória segue o alerta da decisão 6 (amarela/vermelha, o pior entre RAM e commit). O ícone só é reenviado ao Explorer quando a imagem muda, e o HICON é criado e destruído na mesma chamada (exceção à regra dos objetos GDI, ver §3; o cache de ícones foi descartado porque triplicaria os objetos GDI). Clique mostra/oculta a janela; botão direito abre o menu; a dica mostra os valores em texto (atualizada só com o mouse por perto). `Tray=1` no `.ini` (padrão) e item de menu "Ícone na bandeja". Custo medido: +0,3 MB de private bytes, +1,5 MB de working set, +2 objetos GDI, +3,7 KB no `.exe`; `NIM_MODIFY` ≈ 0,2 a 0,3 ms por mudança |
 
 **Fora do escopo da v1:** minimizar para a bandeja, alertas (exceto o de memória, decisão 6), log CSV, escolha de disco/NIC, métricas por núcleo, por dispositivo ou por processo, Linux e macOS (ver o [Backlog](#8-backlog-pós-v1)).
@@ -22,25 +22,25 @@ Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráfi
 | Métrica | Meta | Como medir |
 |---|---|---|
 | Tamanho do `.exe` | ≤ 150 KB | tamanho do arquivo |
-| **Private bytes (métrica principal)** | ≤ 12 MB | `(Get-Process rexmon).PrivateMemorySize64` |
-| Acréscimo de working set | ≤ +12 MB sobre a janela vazia (referência: 11,7 MB) | `(Get-Process rexmon).WorkingSet64` menos a referência |
+| **Private bytes (métrica principal)** | ≤ 12 MB | `(Get-Process resmonl).PrivateMemorySize64` |
+| Acréscimo de working set | ≤ +12 MB sobre a janela vazia (referência: 11,7 MB) | `(Get-Process resmonl).WorkingSet64` menos a referência |
 | Working set total | só informativo, não é meta | idem |
-| CPU média @ 1 s | ≤ 0,2 % de um núcleo (custo por amostra ≤ 2 ms) | `typeperf "\Process(rexmon)\% Processor Time"` por 10 min |
+| CPU média @ 1 s | ≤ 0,2 % de um núcleo (custo por amostra ≤ 2 ms) | `typeperf "\Process(resmonl)\% Processor Time"` por 10 min |
 | CPU minimizado | ≈ 0 % (sem pintura) | idem |
 | Wakeups/s | 1 por intervalo, sem polling extra | Windows Performance Recorder (opcional) |
-| Dependências | nenhuma DLL fora do sistema | `llvm-objdump -p build\rexmon.exe` |
+| Dependências | nenhuma DLL fora do sistema | `llvm-objdump -p build\resmonl.exe` |
 | Handles / GDI objects | estáveis ao longo de 24 h (sem vazamento) | Task Manager (colunas GDI/Handles) |
 
 > **Modo leve (`UsePdh=0`):** só a GPU fica sem valor (o disco não usa PDH desde 2026-12-03); o app fica em ≈ 1,5 MB de private bytes e ≈ 8,1 MB de working set (com `ImmDisableIME`; antes, 2,0 MB e 12,4 MB). Com o PDH: 10,7 MB e 17,8 MB.
 >
-> **Por que não há meta de working set total:** uma janela Win32 **vazia** já tem cerca de 11,7 MB de working set no Windows 11, quase tudo em páginas compartilhadas de user32, gdi32, DWM e text services, que o app não controla. Por isso, a métrica principal passou a ser private bytes e o working set é medido como acréscimo sobre a referência da Fase 0 (decisão do usuário, 2026-12-03). Boa parte dessa referência era o Text Input Framework (`textinputframework`, `CoreUIComponents`, `CoreMessaging`, `wintypes`, `OLEAUT32`...), que o `ImmDisableIME(-1)` evita: o rexmon com a chamada fica abaixo dos 11,7 MB da janela vazia sem ela.
+> **Por que não há meta de working set total:** uma janela Win32 **vazia** já tem cerca de 11,7 MB de working set no Windows 11, quase tudo em páginas compartilhadas de user32, gdi32, DWM e text services, que o app não controla. Por isso, a métrica principal passou a ser private bytes e o working set é medido como acréscimo sobre a referência da Fase 0 (decisão do usuário, 2026-12-03). Boa parte dessa referência era o Text Input Framework (`textinputframework`, `CoreUIComponents`, `CoreMessaging`, `wintypes`, `OLEAUT32`...), que o `ImmDisableIME(-1)` evita: o resmonl com a chamada fica abaixo dos 11,7 MB da janela vazia sem ela.
 >
-> **Metas revistas na Fase 1 (decisão do usuário: "manter simples; pode subir a meta"):** o PDH tem um custo fixo de **≈ 9 MB de private bytes e 1,6 a 2,9 s** no primeiro `PdhAdd*Counter`, seja qual for o contador (carga do catálogo de contadores). Medido no `rexmon-probe`: private bytes de 10,8 MB e custo médio por amostra de 1,46 ms (máximo de 1,9 ms). A alternativa sem PDH (`IOCTL_DISK_PERFORMANCE` + `D3DKMTQueryStatistics`, sem cabeçalho no MinGW) foi descartada por complexidade e está no backlog.
+> **Metas revistas na Fase 1 (decisão do usuário: "manter simples; pode subir a meta"):** o PDH tem um custo fixo de **≈ 9 MB de private bytes e 1,6 a 2,9 s** no primeiro `PdhAdd*Counter`, seja qual for o contador (carga do catálogo de contadores). Medido no `resmonl-probe`: private bytes de 10,8 MB e custo médio por amostra de 1,46 ms (máximo de 1,9 ms). A alternativa sem PDH (`IOCTL_DISK_PERFORMANCE` + `D3DKMTQueryStatistics`, sem cabeçalho no MinGW) foi descartada por complexidade e está no backlog.
 
 ## 3. Arquitetura
 
 ```
-┌───────────────────────── rexmon.exe (1 thread) ─────────────────────────┐
+┌───────────────────────── resmonl.exe (1 thread) ─────────────────────────┐
 │                                                                         │
 │  WM_TIMER (intervalo N, SetCoalescableTimer)                            │
 │     │                                                                   │
@@ -127,7 +127,7 @@ exmon-probe.exe [amostras] [intervalo_ms]` (em vez de um modo `--console`: o app
 **Medido (Fase 2, app real, 100 % DPI):** `.exe` de 39 KB; private bytes de 11,6 MB; working set de 23,0 MB (+11,3 MB); CPU de ≈ 0,21 % visível e ≈ 0,16 % minimizado (pintura ≈ 0,5 ms/tick). A resolução do `TotalProcessorTime` é de 15,6 ms; a medição longa fica para a Fase 4.
 
 ### Fase 3: Configurações básicas (≈ 1 dia)
-- [x] `rexmon.ini`: se já existir um ao lado do `.exe` (mesmo vazio), ele é usado (modo portátil), com fallback para o `%APPDATA%` se a pasta for somente leitura. Senão, usa `%APPDATA%\rexmon\rexmon.ini`: o app nunca cria o `.ini` na pasta do `.exe` (pedido do usuário, 2026-12-03)
+- [x] `resmonl.ini`: se já existir um ao lado do `.exe` (mesmo vazio), ele é usado (modo portátil), com fallback para o `%APPDATA%` se a pasta for somente leitura. Senão, usa `%APPDATA%\resmonl\resmonl.ini`: o app nunca cria o `.ini` na pasta do `.exe` (pedido do usuário, 2026-12-03)
 - [x] Chaves: `Interval` (500/1000/2000/5000 ms), `TopMost` (0/1), `Opacity` (40–100 %), `X`, `Y`, `W`, `H`, `Borderless` (0/1, padrão 1)
 - [x] `UsePdh` (0/1, padrão 0 desde 2026-12-03) + item de menu "GPU (PDH)": com 0, o PDH não é carregado e o card da GPU some (desde 2026-12-04; antes mostrava "desativado"). O tamanho da janela nunca muda: os 4 ou 5 cards dividem a altura disponível (decisão do usuário, 2026-12-04) (o disco continua funcionando via IOCTL). Medido: private bytes de 2,0 MB (contra 11,6 MB) e working set de 13,0 MB. Desligar pelo menu fecha a query, mas o catálogo só sai da memória ao reiniciar (pedido do usuário, 2026-12-03)
 - [x] Menu de contexto (botão direito) para alterar tudo, sem diálogo nem resource editor:
@@ -179,7 +179,7 @@ exmon.ini`. `.exe` com 44 KB.
 ## 5. Estrutura de diretórios proposta
 
 ```
-rexmon/
+resmonl/
 ├─ src/
 │  ├─ main.c          # WinMain, loop de mensagens, WndProc
 │  ├─ render.c/.h     # backbuffer, painéis e gráficos GDI
@@ -188,7 +188,7 @@ rexmon/
 │  └─ collect/
 │     ├─ cpu.c  mem.c  net.c  disk.c  pdh.c  collect.c/.h
 ├─ res/
-│  ├─ rexmon.rc  rexmon.ico  rexmon.manifest
+│  ├─ resmonl.rc  resmonl.ico  resmonl.manifest
 ├─ build.bat
 ├─ ROADMAP.md
 └─ README.md
@@ -201,7 +201,7 @@ rexmon/
 | PDH: custo fixo de ≈ 9 MB e init de 1,6 a 2,9 s (medido) | RAM e tempo de abertura | metas revistas (§2); na Fase 2, a janela abre antes e o `pdh_init` roda depois (a GPU mostra "…" até ficar pronta) |
 | Contador `GPU Engine(*)` caro: centenas de instâncias por processo | CPU | medido: ≈ 0,7 ms dentro do pdh; aceitável com a meta de 2 ms |
 | Nomes de contadores PDH localizados (pt-BR) | coletor quebra | `PdhAddEnglishCounterW` |
-| Disco sem suporte a `IOCTL_DISK_PERFORMANCE` ou máquina só com discos excluídos pelo filtro | disco "n/d" | `rexmon-probe` lista cada `PhysicalDrive` e diz se entra ou não. Só um NVMe interno foi testado; a exclusão de USB/VHD/Spaces está no código, mas não foi exercitada |
+| Disco sem suporte a `IOCTL_DISK_PERFORMANCE` ou máquina só com discos excluídos pelo filtro | disco "n/d" | `resmonl-probe` lista cada `PhysicalDrive` e diz se entra ou não. Só um NVMe interno foi testado; a exclusão de USB/VHD/Spaces está no código, mas não foi exercitada |
 | Dupla contagem de rede (VPN, vSwitch) | valores inflados | filtrar `HardwareInterface` por padrão |
 | Driver de GPU sem contadores (VMs, RDP) | GPU "n/d" | degradar de forma graciosa e ocultar o valor |
 | Flicker / custo de pintura em DPI alto | CPU e UX | backbuffer único, pintar só o necessário |

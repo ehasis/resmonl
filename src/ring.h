@@ -1,6 +1,6 @@
 /* Buffer circular de tamanho fixo para o histórico de cada série. */
-#ifndef REXMON_RING_H
-#define REXMON_RING_H
+#ifndef RESMONL_RING_H
+#define RESMONL_RING_H
 
 #define RING_N 120
 

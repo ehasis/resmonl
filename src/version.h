@@ -1,9 +1,9 @@
-#ifndef REXMON_VERSION_H
-#define REXMON_VERSION_H
+#ifndef RESMONL_VERSION_H
+#define RESMONL_VERSION_H
 
-#define REXMON_VER_MAJOR 0
-#define REXMON_VER_MINOR 0
-#define REXMON_VER_PATCH 1
-#define REXMON_VER_STR   "0.0.1"
+#define RESMONL_VER_MAJOR 0
+#define RESMONL_VER_MINOR 0
+#define RESMONL_VER_PATCH 1
+#define RESMONL_VER_STR   "0.0.1"
 
 #endif

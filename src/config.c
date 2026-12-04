@@ -3,12 +3,12 @@
 #include <stdlib.h>
 #include "config.h"
 
-#define SECTION L"rexmon"
+#define SECTION L"resmonl"
 
 static wchar_t ini_path[MAX_PATH];
 static int     ini_portable;  /* 1 = ini_path é o .ini ao lado do .exe */
 
-/* "<pasta do exe>\rexmon.ini" */
+/* "<pasta do exe>\resmonl.ini" */
 static int exe_ini(wchar_t *out)
 {
     DWORD n = GetModuleFileNameW(NULL, out, MAX_PATH);
@@ -17,20 +17,20 @@ static int exe_ini(wchar_t *out)
     wchar_t *slash = wcsrchr(out, L'\\');
     if (!slash || (size_t)(slash - out) + 12 >= MAX_PATH)
         return 0;
-    wcscpy(slash + 1, L"rexmon.ini");
+    wcscpy(slash + 1, L"resmonl.ini");
     return 1;
 }
 
-/* "%APPDATA%\rexmon\rexmon.ini" (cria a pasta se create != 0) */
+/* "%APPDATA%\resmonl\resmonl.ini" (cria a pasta se create != 0) */
 static int appdata_ini(wchar_t *out, int create)
 {
     DWORD n = GetEnvironmentVariableW(L"APPDATA", out, MAX_PATH);
     if (n == 0 || n + 20 >= MAX_PATH)
         return 0;
-    wcscat(out, L"\\rexmon");
+    wcscat(out, L"\\resmonl");
     if (create)
         CreateDirectoryW(out, NULL);
-    wcscat(out, L"\\rexmon.ini");
+    wcscat(out, L"\\resmonl.ini");
     return 1;
 }
 

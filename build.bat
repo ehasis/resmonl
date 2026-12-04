@@ -1,8 +1,8 @@
 @echo off
-rem rexmon - build com LLVM-MinGW (clang + lld, UCRT).
+rem resmonl - build com LLVM-MinGW (clang + lld, UCRT).
 rem Uso: build.bat [release^|debug^|probe]   (padrao: release)
-rem   release/debug -> build\rexmon.exe
-rem   probe         -> build\rexmon-probe.exe (console, valida os coletores)
+rem   release/debug -> build\resmonl.exe
+rem   probe         -> build\resmonl-probe.exe (console, valida os coletores)
 setlocal
 
 set MODE=%1
@@ -18,23 +18,23 @@ set CREL=-Os -flto -ffunction-sections -fdata-sections -fno-asynchronous-unwind-
 set LREL=-flto -s -Wl,--gc-sections -Wl,--icf=all -Wl,--build-id=none
 
 if /i "%MODE%"=="probe" (
-    clang %CBASE% -O2 src\probe.c %COLLECT% -o build\rexmon-probe.exe -mconsole %LIBS% -lpsapi || goto :fail
-    for %%F in (build\rexmon-probe.exe) do echo [probe] build\rexmon-probe.exe = %%~zF bytes
+    clang %CBASE% -O2 src\probe.c %COLLECT% -o build\resmonl-probe.exe -mconsole %LIBS% -lpsapi || goto :fail
+    for %%F in (build\resmonl-probe.exe) do echo [probe] build\resmonl-probe.exe = %%~zF bytes
     exit /b 0
 )
 
 if /i "%MODE%"=="debug" (
-    set CFLAGS=%CBASE% -O0 -g -gcodeview -DREXMON_DEBUG
-    set LFLAGS=-municode -mwindows -Wl,--pdb=build\rexmon.pdb
+    set CFLAGS=%CBASE% -O0 -g -gcodeview -DRESMONL_DEBUG
+    set LFLAGS=-municode -mwindows -Wl,--pdb=build\resmonl.pdb
 ) else (
     set CFLAGS=%CBASE% %CREL%
     set LFLAGS=-municode -mwindows %LREL%
 )
 
-windres -O coff -i res\rexmon.rc -o build\rexmon.res || goto :fail
-clang %CFLAGS% src\main.c src\render.c src\config.c src\autostart.c src\tray.c %COLLECT% build\rexmon.res -o build\rexmon.exe %LFLAGS% %LIBS% || goto :fail
+windres -O coff -i res\resmonl.rc -o build\resmonl.res || goto :fail
+clang %CFLAGS% src\main.c src\render.c src\config.c src\autostart.c src\tray.c %COLLECT% build\resmonl.res -o build\resmonl.exe %LFLAGS% %LIBS% || goto :fail
 
-for %%F in (build\rexmon.exe) do echo [%MODE%] build\rexmon.exe = %%~zF bytes
+for %%F in (build\resmonl.exe) do echo [%MODE%] build\resmonl.exe = %%~zF bytes
 exit /b 0
 
 :fail

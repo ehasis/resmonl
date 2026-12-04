@@ -1,6 +1,6 @@
 /* Desenho dos 5 painéis (GDI). */
-#ifndef REXMON_RENDER_H
-#define REXMON_RENDER_H
+#ifndef RESMONL_RENDER_H
+#define RESMONL_RENDER_H
 
 #include <windows.h>
 #include "ring.h"
