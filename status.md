@@ -5,9 +5,9 @@
 **Fase atual:** 4, Endurecimento e otimização (`ROADMAP.md` §4), em andamento
 
 ## Feito nesta rodada
-- GPU desativada (`UsePdh=0`): o card some (`render_panels` conta 4). Ao alternar "GPU (PDH)" no menu, a altura da janela muda na proporção 4 ↔ 5 painéis, mantendo a altura de cada card (`resize_for_panels` em `main.c`)
-- Tamanho padrão proporcional: 300×420 com GPU, 300×337 sem (padrão). "Restaurar padrões" usa o mesmo cálculo
-- Testado: 502 → 626 → 502 px ao ligar e desligar a GPU; padrão sem GPU = 337 px; capturas conferidas
+- GPU desativada (`UsePdh=0`): o card some (`render_panels` conta 4) e os outros dividem a altura. O tamanho da janela nunca muda ao alternar a GPU (decisão do usuário, que desistiu do redimensionamento proporcional)
+- Tamanho padrão fixo: 300×420, com ou sem GPU
+- Testado: 250×486 nos três estados (sem GPU → com GPU → sem GPU); capturas conferidas
 - Rodada anterior: janela fora da tela volta ao monitor mais próximo (ao abrir e no `WM_DISPLAYCHANGE`). `.exe` com 51 KB
 
 ## Próximo passo

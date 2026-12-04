@@ -17,7 +17,7 @@
 #define APP_TITLE L"rexmon"
 
 #define DEF_W 300        /* tamanho padrão, em pixels lógicos (96 DPI) */
-#define DEF_H 420        /* com os 5 painéis; sem a GPU, proporcional (def_h) */
+#define DEF_H 420
 #define MIN_W 160
 #define MIN_H 220
 #define GRIP  6          /* borda de redimensionamento no modo sem bordas (px lógicos) */
@@ -190,30 +190,6 @@ static void save_pos(HWND hwnd)
     config_save(&cfg);
 }
 
-/* Altura padrão (px lógicos) para n painéis, proporcional à de 5. */
-static int def_h(int n)
-{
-    return PANEL_PAD + (DEF_H - PANEL_PAD) * n / 5;
-}
-
-/* O número de painéis mudou (GPU ligada/desligada): ajusta a altura da janela
- * para os painéis manterem a altura que tinham. */
-static void resize_for_panels(HWND hwnd, int from, int to)
-{
-    RECT rc, wr;
-    if (from == to || IsIconic(hwnd) || IsZoomed(hwnd) ||
-        !GetClientRect(hwnd, &rc) || !GetWindowRect(hwnd, &wr))
-        return;
-    int pad = MulDiv(PANEL_PAD, (int)GetDpiForWindow(hwnd), 96);
-    int c = rc.bottom - rc.top;
-    int c2 = pad + MulDiv(c - pad, to, from);
-    RECT r = { wr.left, wr.top, wr.right, wr.bottom + (c2 - c) };
-    fit_to_monitor(&r);  /* se crescer para fora da tela */
-    SetWindowPos(hwnd, NULL, r.left, r.top, r.right - r.left, r.bottom - r.top,
-                 SWP_NOZORDER | SWP_NOACTIVATE);
-    save_pos(hwnd);
-}
-
 /* Volta tudo ao padrão (inclusive os limites de alerta e o tamanho da janela,
  * mantendo a posição), depois de confirmar. */
 static void reset_defaults(HWND hwnd)
@@ -238,8 +214,7 @@ static void reset_defaults(HWND hwnd)
     if (IsZoomed(hwnd))
         ShowWindow(hwnd, SW_RESTORE);
     UINT dpi = GetDpiForWindow(hwnd);
-    SetWindowPos(hwnd, NULL, 0, 0, MulDiv(DEF_W, (int)dpi, 96),
-                 MulDiv(def_h(render_panels(&model)), (int)dpi, 96),
+    SetWindowPos(hwnd, NULL, 0, 0, MulDiv(DEF_W, (int)dpi, 96), MulDiv(DEF_H, (int)dpi, 96),
                  SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
     InvalidateRect(hwnd, NULL, FALSE);
     save_pos(hwnd);  /* grava o .ini */
@@ -297,13 +272,11 @@ static void show_menu(HWND hwnd, int x, int y)
         cfg.borderless = !cfg.borderless;
         apply_borderless(hwnd);
     } else if (cmd == IDM_PDH) {
-        int before = render_panels(&model);
         cfg.use_pdh = !cfg.use_pdh;
         if (cfg.use_pdh)
             pdh_start(hwnd);
         else
             pdh_stop();
-        resize_for_panels(hwnd, before, render_panels(&model));
         InvalidateRect(hwnd, NULL, FALSE);
     } else if (cmd == IDM_AUTOSTART) {
         autostart_set(!autostart_enabled());
@@ -560,7 +533,7 @@ int WINAPI wWinMain(HINSTANCE hinst, HINSTANCE hprev, PWSTR cmdline, int show)
     } else {
         UINT dpi = GetDpiForSystem();
         w = MulDiv(DEF_W, (int)dpi, 96);
-        h = MulDiv(def_h(cfg.use_pdh ? 5 : 4), (int)dpi, 96);
+        h = MulDiv(DEF_H, (int)dpi, 96);
     }
 
     HWND hwnd = CreateWindowExW(cfg.topmost ? WS_EX_TOPMOST : 0, APP_CLASS, APP_TITLE,

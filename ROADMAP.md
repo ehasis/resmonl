@@ -108,7 +108,7 @@ exmon-probe.exe [amostras] [intervalo_ms]` (em vez de um modo `--console`: o app
 **Entregável:** valores batendo com o Task Manager (±5 %), custo total por amostra ≤ 2 ms (medido: 1,46 ms em média).
 
 ### Fase 2: Janela e gráficos (≈ 2 dias)
-- [x] Janela compacta (300×420 px lógicos com os 5 painéis; 300×337 sem a GPU, que é o padrão; era 240×330 até 2026-12-03), redimensionável, com mínimo de 160×220
+- [x] Janela compacta (300×420 px lógicos; era 240×330 até 2026-12-03), redimensionável, com mínimo de 160×220
 - [x] 5 painéis empilhados: rótulo + valor atual + gráfico de área/linha (120 pontos)
 - [x] Backbuffer: `CreateCompatibleBitmap` recriado só quando o tamanho muda; pintura com `Polyline`/`Polygon` + `BitBlt`
 - [x] `WM_ERASEBKGND` retornando 1 (sem flicker)
@@ -128,7 +128,7 @@ exmon-probe.exe [amostras] [intervalo_ms]` (em vez de um modo `--console`: o app
 ### Fase 3: Configurações básicas (≈ 1 dia)
 - [x] `rexmon.ini`: se já existir um ao lado do `.exe` (mesmo vazio), ele é usado (modo portátil), com fallback para o `%APPDATA%` se a pasta for somente leitura. Senão, usa `%APPDATA%\rexmon\rexmon.ini`: o app nunca cria o `.ini` na pasta do `.exe` (pedido do usuário, 2026-12-03)
 - [x] Chaves: `Interval` (500/1000/2000/5000 ms), `TopMost` (0/1), `Opacity` (40–100 %), `X`, `Y`, `W`, `H`, `Borderless` (0/1, padrão 1)
-- [x] `UsePdh` (0/1, padrão 0 desde 2026-12-03) + item de menu "GPU (PDH)": com 0, o PDH não é carregado e o card da GPU some (desde 2026-12-04; antes mostrava "desativado"); ao alternar pelo menu, a altura da janela muda na proporção de 4 para 5 painéis, mantendo a altura de cada um (o disco continua funcionando via IOCTL). Medido: private bytes de 2,0 MB (contra 11,6 MB) e working set de 13,0 MB. Desligar pelo menu fecha a query, mas o catálogo só sai da memória ao reiniciar (pedido do usuário, 2026-12-03)
+- [x] `UsePdh` (0/1, padrão 0 desde 2026-12-03) + item de menu "GPU (PDH)": com 0, o PDH não é carregado e o card da GPU some (desde 2026-12-04; antes mostrava "desativado"). O tamanho da janela nunca muda: os 4 ou 5 cards dividem a altura disponível (decisão do usuário, 2026-12-04) (o disco continua funcionando via IOCTL). Medido: private bytes de 2,0 MB (contra 11,6 MB) e working set de 13,0 MB. Desligar pelo menu fecha a query, mas o catálogo só sai da memória ao reiniciar (pedido do usuário, 2026-12-03)
 - [x] Menu de contexto (botão direito) para alterar tudo, sem diálogo nem resource editor:
   - Intervalo ▸ 0,5 s / 1 s / 2 s / 5 s
   - ✓ Sempre no topo
