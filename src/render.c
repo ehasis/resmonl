@@ -162,8 +162,9 @@ static void draw_graph(HDC dc, RECT g, const Ring *fill, int c_fill,
 /* Valor no cabeçalho, alinhado à direita, em até dois trechos de cores
  * diferentes (value2 pode ser NULL). Se os dois não couberem ao lado do rótulo,
  * desenha só o primeiro, com reticências, em vermelho se algum trecho for crítico. */
-static void draw_value(HDC dc, RECT h, int label_w, const wchar_t *value, COLORREF col,
-                       const wchar_t *value2, COLORREF col2)
+/* Desenha o valor alinhado à direita e devolve a largura ocupada. */
+static int draw_value(HDC dc, RECT h, int label_w, const wchar_t *value, COLORREF col,
+                      const wchar_t *value2, COLORREF col2)
 {
     const UINT F = DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX;
     SIZE s1 = {0}, s2 = {0};
@@ -174,7 +175,7 @@ static void draw_value(HDC dc, RECT h, int label_w, const wchar_t *value, COLORR
     if (!n2 || s1.cx + s2.cx > (h.right - h.left) - label_w - S(8)) {
         SetTextColor(dc, col2 == COL_CRIT ? col2 : col);
         DrawTextW(dc, value, n1, &h, DT_RIGHT | DT_END_ELLIPSIS | F);
-        return;
+        return s1.cx < h.right - h.left ? s1.cx : h.right - h.left;
     }
     RECT r = h;
     SetTextColor(dc, col2);
@@ -182,6 +183,7 @@ static void draw_value(HDC dc, RECT h, int label_w, const wchar_t *value, COLORR
     r.right -= s2.cx;
     SetTextColor(dc, col);
     DrawTextW(dc, value, n1, &r, DT_RIGHT | F);
+    return s1.cx + s2.cx;
 }
 
 /* Painel: rótulo e valor no topo, gráfico embaixo. level > 0 desenha a borda de
@@ -198,13 +200,23 @@ static void draw_panel_ex(HDC dc, RECT p, const wchar_t *label, int c_label,
     RECT h = p;
     h.bottom = h.top + tm.tmHeight + S(2);
 
-    SetTextColor(dc, SERIES[c_label]);
-    DrawTextW(dc, label, -1, &h, DT_LEFT | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX);
     SIZE ls = {0};
     GetTextExtentPoint32W(dc, label, lstrlenW(label), &ls);
 
+    /* O valor tem prioridade: o trecho do commit some primeiro (draw_value) e,
+     * se ainda faltar espaço (janela estreita, rótulo longo como "Datenträger"),
+     * o rótulo é cortado com reticências. */
     SelectObject(dc, font_value);
-    draw_value(dc, h, ls.cx, value, col1, value2, col2);
+    int vw = draw_value(dc, h, ls.cx, value, col1, value2, col2);
+
+    SelectObject(dc, font_label);
+    RECT lr = h;
+    lr.right -= vw + S(3);
+    if (lr.right > lr.left) {
+        SetTextColor(dc, SERIES[c_label]);
+        DrawTextW(dc, label, -1, &lr,
+                  DT_LEFT | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
+    }
 
     if (level > 0) {
         RECT b = p;

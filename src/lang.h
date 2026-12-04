@@ -1,12 +1,15 @@
 /* Textos da interface em vários idiomas, embutidos no .exe (sem arquivo externo).
- * Idioma: automático (idioma da interface do Windows: português → pt, o resto → en)
- * ou escolhido no menu; salvo como Language no .ini (0 = auto, 1 = pt, 2 = en). */
+ * Idioma: automático (idioma da interface do Windows, se for um dos suportados;
+ * senão, inglês) ou escolhido no menu; salvo como Language no .ini
+ * (0 = auto, 1 = pt, 2 = en, 3 = es, 4 = de, 5 = fr, 6 = it). */
 #ifndef RESMONL_LANG_H
 #define RESMONL_LANG_H
 
 #include <wchar.h>
 
-enum { UI_LANG_AUTO, UI_LANG_PT, UI_LANG_EN, UI_LANG_COUNT };  /* valores de Config.lang */
+/* Valores de Config.lang: a ordem é a do .ini e do submenu, não mude. */
+enum { UI_LANG_AUTO, UI_LANG_PT, UI_LANG_EN, UI_LANG_ES, UI_LANG_DE, UI_LANG_FR, UI_LANG_IT,
+       UI_LANG_COUNT };
 
 typedef enum {
     S_MEMORY,         /* títulos dos painéis (CPU e GPU não mudam) */
@@ -29,7 +32,7 @@ typedef enum {
     S_COUNT
 } StrId;
 
-void           lang_set(int setting);  /* UI_LANG_AUTO, UI_LANG_PT ou UI_LANG_EN */
+void           lang_set(int setting);  /* um UI_LANG_* (fora da faixa = auto) */
 const wchar_t *tr(StrId id);
 
 #endif

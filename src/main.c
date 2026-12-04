@@ -53,7 +53,9 @@ enum {
 static const int INTERVALS[] = { 500, 1000, 2000, 5000 };
 static const wchar_t *INTERVAL_TXT[] = { NULL /* tr(S_INTERVAL_HALF) */, L"1 s", L"2 s", L"5 s" };
 /* Nome de cada idioma nele mesmo (não traduzido); o índice 0 (auto) vem de tr(). */
-static const wchar_t *LANG_NAMES[UI_LANG_COUNT] = { NULL, L"Português", L"English" };
+static const wchar_t *LANG_NAMES[UI_LANG_COUNT] = {
+    NULL, L"Português", L"English", L"Español", L"Deutsch", L"Français", L"Italiano",
+};
 static const int OPACITIES[] = { 100, 90, 80, 70, 60 };
 #define COUNT(a) ((int)(sizeof(a) / sizeof((a)[0])))
 

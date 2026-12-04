@@ -6,8 +6,9 @@
 
 ## Feito nesta rodada
 - App renomeado para **resmonl** (Resource Monitor Lite); `CLAUDE.md` → `AGENTS.md`, `status.md` → `HANDOFF.md`; licença MIT
-- Interface em português e inglês, embutida (decisão 9): `src/lang.c` com `tr(id)`, padrão automático pelo idioma do Windows, submenu "Idioma / Language", `Language` no `.ini`. Testado: painéis em auto/pt/en (`PrintWindow`), menu em inglês e troca ao vivo para português pelo menu (gravou `Language=1`)
-- `.exe` com 56,3 KB (+2 KB)
+- Interface em 6 idiomas embutidos (decisão 9): pt, en, es, de, fr, it em `src/lang.c` (`tr(id)`, uma tabela por idioma), automático pelo idioma do Windows, submenu "Idioma", `Language` no `.ini` (0 a 6). Testado: painéis em todos os idiomas (`PrintWindow`, 300 e 160 px), menu em inglês e troca ao vivo pelo menu
+- `render.c`: o valor do painel tem prioridade e o rótulo que não cabe é cortado com "…" (antes, "Datenträger"/"Netzwerk" sobrepunham o valor a 160 px)
+- `.exe` com 60,9 KB (+6,6 KB desde 54,3 KB)
 
 ## Próximo passo
 1. Fase 4: teste de 24 h (handles/GDI/RAM, agora com a bandeja), medição de CPU por 10 min (com e sem PDH), casos de borda (suspensão, NIC/disco USB entrando/saindo, sem GPU)
@@ -18,4 +19,4 @@
 - Usuário: conferir os valores contra o Task Manager (±5 %), incluindo o commit
 - Filtro de discos testado só com um NVMe interno: conectar um USB e rodar `build\resmonl-probe.exe 2`
 - CPU visível (0,21 %) no limite da meta de 0,2 %: confirmar na medição longa
-- Idioma: não testado num Windows em inglês (o automático foi validado só em pt-BR)
+- Idiomas: traduções de es/de/fr/it sem revisão de nativo; o automático só foi validado em pt-BR

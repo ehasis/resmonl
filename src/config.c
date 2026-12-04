@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "config.h"
+#include "lang.h"
 
 #define SECTION L"resmonl"
 
@@ -109,7 +110,7 @@ void config_load(Config *c)
     c->use_pdh    = read_int(L"UsePdh", d.use_pdh, NULL) != 0;
     c->tray       = read_int(L"Tray", d.tray, NULL) != 0;
     c->lang       = read_int(L"Language", d.lang, NULL);
-    if (c->lang < 0 || c->lang > 2)
+    if (c->lang < 0 || c->lang >= UI_LANG_COUNT)
         c->lang = d.lang;
     c->opacity    = read_int(L"Opacity", d.opacity, NULL);
     if (c->opacity < 40)  c->opacity = 40;

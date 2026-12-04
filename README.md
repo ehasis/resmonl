@@ -1,6 +1,6 @@
 # Resource Monitor Lite (resmonl)
 
-Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráficos ao vivo (CPU, memória, disco, rede e GPU) e um ícone na bandeja com as barras de CPU, memória e disco. É escrito em C, só com Win32 + GDI, sem frameworks nem DLLs externas: um único `.exe` de cerca de 56 KB, com a interface em português e inglês embutida.
+Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráficos ao vivo (CPU, memória, disco, rede e GPU) e um ícone na bandeja com as barras de CPU, memória e disco. É escrito em C, só com Win32 + GDI, sem frameworks nem DLLs externas: um único `.exe` de cerca de 61 KB, com a interface em português, inglês, espanhol, alemão, francês e italiano embutida.
 
 ## O que ele mostra
 
@@ -60,7 +60,7 @@ O PDH, a API de contadores de desempenho do Windows, custa cerca de 9 MB e 2 s n
    - **GPU (PDH):** liga ou desliga o painel da GPU. Desligado, o card some e os outros cards ficam mais altos; o tamanho da janela não muda. A memória do PDH só é liberada ao reiniciar o app
    - **Ícone na bandeja:** liga ou desliga o ícone com as barras de CPU, memória e disco. Ao desligar, a janela oculta pelo ícone volta a aparecer
    - **Iniciar com o Windows:** abre o resmonl ao entrar no Windows (registro `Run` do usuário, sem precisar de administrador). Se o `.exe` mudar de pasta, marque de novo
-   - **Idioma:** automático (segue o idioma do Windows: português, ou inglês nos demais), português ou inglês. A troca vale na hora
+   - **Idioma:** automático (segue o idioma do Windows; inglês se ele não for um dos suportados), português, inglês, espanhol, alemão, francês ou italiano. A troca vale na hora
    - **Restaurar padrões...:** volta as opções (inclusive o idioma), os limites do alerta e o tamanho da janela ao padrão, mantendo a posição
    - **Sair**
 
@@ -81,7 +81,7 @@ Os limites do alerta de memória só podem ser ajustados editando o arquivo. Edi
 | `Borderless` | `1` | Janela sem bordas (0/1) |
 | `UsePdh` | `0` | Painel da GPU via PDH (0/1) |
 | `Tray` | `1` | Ícone na bandeja (0/1) |
-| `Language` | `0` | Idioma da interface: 0 = automático (Windows), 1 = português, 2 = inglês |
+| `Language` | `0` | Idioma da interface: 0 = automático (Windows), 1 = português, 2 = inglês, 3 = espanhol, 4 = alemão, 5 = francês, 6 = italiano |
 | `CommitWarn` / `CommitCrit` | `80` / `90` | Alerta de commit, em % do limite de commit |
 | `RamWarn` / `RamCrit` | `90` / `95` | Alerta de RAM física em uso, em % |
 | `MemHysteresis` | `5` | Quantos pontos o valor precisa recuar para o alerta apagar (0 a 20) |
@@ -164,7 +164,7 @@ src/render.c         desenho dos painéis com GDI (backbuffer, sem alocação po
 src/config.c         leitura e gravação do resmonl.ini
 src/autostart.c      iniciar com o Windows (registro Run do usuário)
 src/tray.c           ícone na bandeja (barras de CPU, memória e disco)
-src/lang.c           textos da interface em português e inglês (embutidos)
+src/lang.c           textos da interface em 6 idiomas (embutidos)
 src/ring.h           buffers circulares das séries (memória estática)
 src/collect/         coletores: cpu, mem, disk, net e pdh (GPU)
 src/probe.c          ferramenta de console resmonl-probe
