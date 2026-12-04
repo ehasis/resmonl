@@ -62,6 +62,7 @@ O PDH, a API de contadores de desempenho do Windows, custa cerca de 9 MB e 2 s n
    - **Iniciar com o Windows:** abre o resmonl ao entrar no Windows (registro `Run` do usuário, sem precisar de administrador). Se o `.exe` mudar de pasta, marque de novo
    - **Idioma:** automático (segue o idioma do Windows; inglês se ele não for um dos suportados), português, inglês, espanhol, alemão, francês ou italiano. A troca vale na hora
    - **Restaurar padrões...:** volta as opções (inclusive o idioma), os limites do alerta e o tamanho da janela ao padrão, mantendo a posição
+   - **Sobre...:** nome, versão, autor, licença e data da compilação
    - **Sair**
 
 ### Configurações (`resmonl.ini`)

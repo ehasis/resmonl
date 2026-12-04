@@ -11,6 +11,7 @@
 #include <shellapi.h>
 #include <imm.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "autostart.h"
 #include "collect/collect.h"
@@ -18,6 +19,7 @@
 #include "lang.h"
 #include "render.h"
 #include "tray.h"
+#include "version.h"
 
 #define APP_CLASS L"resmonl"
 #define APP_TITLE L"Resource Monitor Lite"
@@ -47,6 +49,7 @@ enum {
     IDM_TRAY,
     IDM_AUTOSTART,
     IDM_RESET,
+    IDM_ABOUT,
     IDM_EXIT,
     IDM_LANG     = 400,  /* + UI_LANG_*; faixas com base própria ficam depois dos itens simples */
 };
@@ -293,6 +296,25 @@ static void reset_defaults(HWND hwnd)
     save_pos(hwnd);  /* grava o .ini */
 }
 
+/* Sobre: nome, versão, autor, licença e data da compilação (de __DATE__,
+ * "Mmm dd aaaa", convertida para aaaa-mm-dd). */
+static void show_about(HWND hwnd)
+{
+    static const char MONTHS[] = "JanFebMarAprMayJunJulAugSepOctNovDec";
+    const char *d = __DATE__;
+    int month = 1;
+    for (int i = 0; i < 12; i++)
+        if (!strncmp(d, MONTHS + 3 * i, 3))
+            month = i + 1;
+    wchar_t date[16], t[256];
+    _snwprintf(date, 16, L"%04d-%02d-%02d", atoi(d + 7), month, atoi(d + 4));
+    date[15] = 0;
+    _snwprintf(t, 256, tr(S_ABOUT_FMT), APP_TITLE, RESMONL_VER_STR, RESMONL_AUTHOR,
+               RESMONL_LICENSE, date);
+    t[255] = 0;
+    MessageBoxW(hwnd, t, APP_TITLE, MB_OK | MB_ICONINFORMATION);
+}
+
 /* ---------- menu de contexto ---------- */
 
 static void show_menu(HWND hwnd, int x, int y)
@@ -342,6 +364,7 @@ static void show_menu(HWND hwnd, int x, int y)
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     AppendMenuW(m, MF_POPUP, (UINT_PTR)ml, tr(S_MENU_LANGUAGE));
     AppendMenuW(m, MF_STRING, IDM_RESET, tr(S_MENU_RESET));
+    AppendMenuW(m, MF_STRING, IDM_ABOUT, tr(S_MENU_ABOUT));
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     AppendMenuW(m, MF_STRING, IDM_EXIT, tr(S_MENU_EXIT));
 
@@ -382,6 +405,9 @@ static void show_menu(HWND hwnd, int x, int y)
     } else if (cmd == IDM_RESET) {
         reset_defaults(hwnd);
         return;  /* reset_defaults já grava */
+    } else if (cmd == IDM_ABOUT) {
+        show_about(hwnd);
+        return;
     } else if (cmd == IDM_EXIT) {
         DestroyWindow(hwnd);
         return;

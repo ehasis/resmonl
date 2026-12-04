@@ -8,7 +8,9 @@
 - App renomeado para **resmonl** (Resource Monitor Lite); `CLAUDE.md` → `AGENTS.md`, `status.md` → `HANDOFF.md`; licença MIT
 - Interface em 6 idiomas embutidos (decisão 9): pt, en, es, de, fr, it em `src/lang.c` (`tr(id)`, uma tabela por idioma), automático pelo idioma do Windows, submenu "Idioma", `Language` no `.ini` com o código (`auto`, `pt`, `en`...). Testado: painéis em todos os idiomas (`PrintWindow`, 300 e 160 px), menu em inglês e troca ao vivo pelo menu
 - `render.c`: o valor do painel tem prioridade e o rótulo que não cabe é cortado com "…" (antes, "Datenträger"/"Netzwerk" sobrepunham o valor a 160 px)
-- `.exe` com 60,9 KB (+6,6 KB desde 54,3 KB)
+- Item de menu "Sobre..." (grupo app): nome, versão, autor, licença e data da compilação; autor e licença em `version.h`
+- `Language` no `.ini` pelo código; submenu Idioma em ordem alfabética; menu reorganizado em grupos; "GPU (PDH)" → "Mostrar GPU"; corrigido o Sair (ID colidia com o de Português)
+- `.exe` com 63,0 KB (+8,7 KB desde 54,3 KB)
 
 ## Próximo passo
 1. Fase 4: teste de 24 h (handles/GDI/RAM, agora com a bandeja), medição de CPU por 10 min (com e sem PDH), casos de borda (suspensão, NIC/disco USB entrando/saindo, sem GPU)

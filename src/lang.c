@@ -25,6 +25,8 @@ static const wchar_t *const PT[S_COUNT] = {
     [S_RESET_CONFIRM]   = L"Restaurar as configurações padrão?\n\n"
                           L"Intervalo, transparência, sempre no topo, bordas, GPU, bandeja, idioma, "
                           L"limites do alerta de memória e tamanho da janela.",
+    [S_MENU_ABOUT]      = L"Sobre...",
+    [S_ABOUT_FMT]       = L"%ls %hs\n\nAutor: %ls\nLicença: %ls\nCompilado em: %ls",
 };
 
 static const wchar_t *const EN[S_COUNT] = {
@@ -48,6 +50,8 @@ static const wchar_t *const EN[S_COUNT] = {
     [S_RESET_CONFIRM]   = L"Restore the default settings?\n\n"
                           L"Interval, opacity, always on top, borders, GPU, tray icon, language, "
                           L"memory alert limits and window size.",
+    [S_MENU_ABOUT]      = L"About...",
+    [S_ABOUT_FMT]       = L"%ls %hs\n\nAuthor: %ls\nLicense: %ls\nBuilt on: %ls",
 };
 
 static const wchar_t *const ES[S_COUNT] = {
@@ -71,6 +75,8 @@ static const wchar_t *const ES[S_COUNT] = {
     [S_RESET_CONFIRM]   = L"¿Restaurar la configuración predeterminada?\n\n"
                           L"Intervalo, transparencia, siempre visible, bordes, GPU, icono en la bandeja, "
                           L"idioma, límites de la alerta de memoria y tamaño de la ventana.",
+    [S_MENU_ABOUT]      = L"Acerca de...",
+    [S_ABOUT_FMT]       = L"%ls %hs\n\nAutor: %ls\nLicencia: %ls\nCompilado el: %ls",
 };
 
 static const wchar_t *const DE[S_COUNT] = {
@@ -94,6 +100,8 @@ static const wchar_t *const DE[S_COUNT] = {
     [S_RESET_CONFIRM]   = L"Standardeinstellungen wiederherstellen?\n\n"
                           L"Intervall, Transparenz, immer im Vordergrund, Rahmen, GPU, Infobereichssymbol, "
                           L"Sprache, Grenzwerte der Speicherwarnung und Fenstergröße.",
+    [S_MENU_ABOUT]      = L"Info...",
+    [S_ABOUT_FMT]       = L"%ls %hs\n\nAutor: %ls\nLizenz: %ls\nErstellt am: %ls",
 };
 
 static const wchar_t *const FR[S_COUNT] = {
@@ -117,6 +125,8 @@ static const wchar_t *const FR[S_COUNT] = {
     [S_RESET_CONFIRM]   = L"Rétablir les paramètres par défaut ?\n\n"
                           L"Intervalle, transparence, toujours au premier plan, bordures, GPU, "
                           L"icône de notification, langue, seuils de l'alerte mémoire et taille de la fenêtre.",
+    [S_MENU_ABOUT]      = L"À propos...",
+    [S_ABOUT_FMT]       = L"%ls %hs\n\nAuteur : %ls\nLicence : %ls\nCompilé le : %ls",
 };
 
 static const wchar_t *const IT[S_COUNT] = {
@@ -140,6 +150,8 @@ static const wchar_t *const IT[S_COUNT] = {
     [S_RESET_CONFIRM]   = L"Ripristinare le impostazioni predefinite?\n\n"
                           L"Intervallo, trasparenza, sempre in primo piano, bordi, GPU, icona di notifica, "
                           L"lingua, soglie dell'avviso di memoria e dimensione della finestra.",
+    [S_MENU_ABOUT]      = L"Informazioni...",
+    [S_ABOUT_FMT]       = L"%ls %hs\n\nAutore: %ls\nLicenza: %ls\nCompilato il: %ls",
 };
 
 /* Indexado por UI_LANG_* (a posição 0, auto, nunca é a atual). */

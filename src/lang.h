@@ -30,6 +30,8 @@ typedef enum {
     S_MENU_RESET,
     S_MENU_EXIT,
     S_RESET_CONFIRM,
+    S_MENU_ABOUT,
+    S_ABOUT_FMT,      /* nome, versão (%hs), autor, licença, data da compilação */
     S_COUNT
 } StrId;
 
