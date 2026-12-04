@@ -6,7 +6,7 @@
 
 ## Feito nesta rodada
 - App renomeado para **resmonl** (Resource Monitor Lite); `CLAUDE.md` → `AGENTS.md`, `status.md` → `HANDOFF.md`; licença MIT
-- Interface em 6 idiomas embutidos (decisão 9): pt, en, es, de, fr, it em `src/lang.c` (`tr(id)`, uma tabela por idioma), automático pelo idioma do Windows, submenu "Idioma", `Language` no `.ini` (0 a 6). Testado: painéis em todos os idiomas (`PrintWindow`, 300 e 160 px), menu em inglês e troca ao vivo pelo menu
+- Interface em 6 idiomas embutidos (decisão 9): pt, en, es, de, fr, it em `src/lang.c` (`tr(id)`, uma tabela por idioma), automático pelo idioma do Windows, submenu "Idioma", `Language` no `.ini` com o código (`auto`, `pt`, `en`...). Testado: painéis em todos os idiomas (`PrintWindow`, 300 e 160 px), menu em inglês e troca ao vivo pelo menu
 - `render.c`: o valor do painel tem prioridade e o rótulo que não cabe é cortado com "…" (antes, "Datenträger"/"Netzwerk" sobrepunham o valor a 160 px)
 - `.exe` com 60,9 KB (+6,6 KB desde 54,3 KB)
 

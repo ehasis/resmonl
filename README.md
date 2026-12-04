@@ -81,7 +81,7 @@ Os limites do alerta de memória só podem ser ajustados editando o arquivo. Edi
 | `Borderless` | `1` | Janela sem bordas (0/1) |
 | `UsePdh` | `0` | Painel da GPU via PDH (0/1) |
 | `Tray` | `1` | Ícone na bandeja (0/1) |
-| `Language` | `0` | Idioma da interface: 0 = automático (Windows), 1 = português, 2 = inglês, 3 = espanhol, 4 = alemão, 5 = francês, 6 = italiano |
+| `Language` | `auto` | Idioma da interface: `auto` (segue o Windows), `pt`, `en`, `es`, `de`, `fr` ou `it` |
 | `CommitWarn` / `CommitCrit` | `80` / `90` | Alerta de commit, em % do limite de commit |
 | `RamWarn` / `RamCrit` | `90` / `95` | Alerta de RAM física em uso, em % |
 | `MemHysteresis` | `5` | Quantos pontos o valor precisa recuar para o alerta apagar (0 a 20) |

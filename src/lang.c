@@ -166,6 +166,25 @@ void lang_set(int setting)
     }
 }
 
+/* Código no .ini, indexado por UI_LANG_*. */
+static const wchar_t *const CODES[UI_LANG_COUNT] = {
+    [UI_LANG_AUTO] = L"auto", [UI_LANG_PT] = L"pt", [UI_LANG_EN] = L"en", [UI_LANG_ES] = L"es",
+    [UI_LANG_DE] = L"de", [UI_LANG_FR] = L"fr", [UI_LANG_IT] = L"it",
+};
+
+const wchar_t *lang_code(int setting)
+{
+    return setting >= 0 && setting < UI_LANG_COUNT ? CODES[setting] : CODES[UI_LANG_AUTO];
+}
+
+int lang_from_code(const wchar_t *c)
+{
+    for (int i = 0; i < UI_LANG_COUNT; i++)
+        if (!lstrcmpiW(c, CODES[i]))
+            return i;
+    return UI_LANG_AUTO;
+}
+
 /* Texto que faltar num idioma cai para o inglês. */
 const wchar_t *tr(StrId id)
 {
