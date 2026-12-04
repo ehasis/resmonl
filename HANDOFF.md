@@ -5,12 +5,9 @@
 **Current phase:** 4, Hardening and optimization (`ROADMAP.md` §4), in progress
 
 ## Done this round
-- App renamed to **resmonl** (Resource Monitor Lite); `CLAUDE.md` → `AGENTS.md`, `status.md` → `HANDOFF.md`; MIT license
-- Interface in 6 built-in languages (decision 9): pt, en, es, de, fr, it in `src/lang.c` (`tr(id)`, one table per language), automatic from the Windows language, "Language" submenu in alphabetical order, `Language` in the `.ini` as a code (`auto`, `pt`, `en`...). Tested: panels in every language (`PrintWindow`, 300 and 160 px), menu in English and live switching from the menu
-- `render.c`: the panel value has priority and a label that doesn't fit is cut with "…" (before, "Datenträger"/"Netzwerk" overlapped the value at 160 px)
-- Menu regrouped (window, data, Windows integration, app, Exit); "GPU (PDH)" → "Show GPU"; new "About..." item (name, version, author, license, build date; author and license in `version.h`); fixed Exit (its ID clashed with Portuguese)
-- All documentation (`*.md`) translated to English
-- `.exe` at 63.0 KB (+8.7 KB since 54.3 KB)
+- Single instance (decision 10): named mutex `Localesmonl-{GUID}` before `config_load`; a second launch posts `WM_APP_SHOW` to the existing window (shows/restores it, brings it to the front) and exits. Tested: hidden, minimized and 3 launches at once always leave one process
+- Testing note: this shell's `FindWindow` doesn't see resmonl's window (isolated desktop); use `(Get-Process resmonl).MainWindowHandle`
+- `.exe` at 63.0 KB (62 976 bytes, unchanged)
 
 ## Next step
 1. Phase 4: 24 h test (handles/GDI/RAM, now with the tray icon), 10 min CPU measurement (with and without PDH), edge cases (sleep, USB NIC/disk plugged and unplugged, no GPU)

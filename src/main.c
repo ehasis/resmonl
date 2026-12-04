@@ -23,6 +23,8 @@
 
 #define APP_CLASS L"resmonl"
 #define APP_TITLE L"Resource Monitor Lite"
+/* Instância única: nome fixo, por sessão de logon (Local\). */
+#define APP_MUTEX L"Local\\resmonl-9944AD6F-BA6F-430B-862A-8BE801A99B74"
 
 #define DEF_W 300        /* tamanho padrão, em pixels lógicos (96 DPI) */
 #define DEF_H 420
@@ -33,6 +35,7 @@
 #define TIMER_ID 1
 #define WM_APP_PDH_READY (WM_APP + 1)
 #define WM_APP_TRAY      (WM_APP + 2)  /* callback do ícone na bandeja */
+#define WM_APP_SHOW      (WM_APP + 3)  /* 2ª instância pediu para mostrar a janela */
 #define TIP_HOVER_MS     3000          /* dica atualizada até 3 s após o mouse passar no ícone */
 
 #define STYLE_FRAMED     WS_OVERLAPPEDWINDOW
@@ -197,15 +200,20 @@ static void apply_tray(HWND hwnd)
     }
 }
 
-/* Clique no ícone: oculta a janela visível; mostra (e traz à frente) a oculta ou minimizada. */
+/* Mostra (e traz à frente) a janela oculta ou minimizada. */
+static void show_window(HWND hwnd)
+{
+    ShowWindow(hwnd, IsIconic(hwnd) ? SW_RESTORE : SW_SHOW);
+    SetForegroundWindow(hwnd);
+}
+
+/* Clique no ícone: oculta a janela visível; mostra a oculta ou minimizada. */
 static void toggle_window(HWND hwnd)
 {
-    if (IsWindowVisible(hwnd) && !IsIconic(hwnd)) {
+    if (IsWindowVisible(hwnd) && !IsIconic(hwnd))
         ShowWindow(hwnd, SW_HIDE);
-    } else {
-        ShowWindow(hwnd, IsIconic(hwnd) ? SW_RESTORE : SW_SHOW);
-        SetForegroundWindow(hwnd);
-    }
+    else
+        show_window(hwnd);
 }
 
 /* Dica do ícone: os valores atuais em texto (até 127 caracteres). */
@@ -520,6 +528,10 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         model.pdh_ready = 1;
         return 0;
 
+    case WM_APP_SHOW:
+        show_window(hwnd);
+        return 0;
+
     case WM_APP_TRAY:
         switch (LOWORD(lp)) {
         case WM_MOUSEMOVE:
@@ -665,6 +677,22 @@ int WINAPI wWinMain(HINSTANCE hinst, HINSTANCE hprev, PWSTR cmdline, int show)
     /* Sem IME/TSF: o app não tem campo de texto. Evita carregar a cadeia do
      * Text Input Framework (textinputframework, CoreUIComponents...): -4 MB de WS. */
     ImmDisableIME((DWORD)-1);
+
+    /* Instância única, antes do config_load (senão as duas gravariam o .ini).
+     * A 2ª instância passa o foreground para a 1ª (só quem acabou de ser
+     * aberta pode), pede para mostrar a janela e sai. O handle do mutex
+     * fica aberto até o processo terminar. */
+    CreateMutexW(NULL, FALSE, APP_MUTEX);
+    if (GetLastError() == ERROR_ALREADY_EXISTS) {
+        HWND other = FindWindowW(APP_CLASS, NULL);
+        if (other) {
+            DWORD pid = 0;
+            GetWindowThreadProcessId(other, &pid);
+            AllowSetForegroundWindow(pid);
+            PostMessageW(other, WM_APP_SHOW, 0, 0);
+        }
+        return 0;
+    }
 
     config_load(&cfg);
     lang_set(cfg.lang);
