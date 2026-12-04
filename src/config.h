@@ -11,6 +11,7 @@ typedef struct {
     int opacity;      /* 40..100 (%) */
     int borderless;   /* 0/1 (padrão 1) */
     int tray;         /* 0/1 (padrão 1): ícone na bandeja com as barras de CPU, memória e disco */
+    int lang;         /* UI_LANG_AUTO/PT/EN (lang.h), padrão auto: idioma do Windows */
     int use_pdh;      /* 0/1 (padrão 0): 0 = não carrega o PDH (a GPU fica sem valor, economiza ≈ 9 MB) */
     /* Alerta do painel de memória, em % (1..100): atenção = borda amarela,
      * crítico = borda e valor em vermelho. O nível só cai quando o valor recua

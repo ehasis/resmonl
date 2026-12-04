@@ -5,9 +5,9 @@
 **Fase atual:** 4, Endurecimento e otimização (`ROADMAP.md` §4), em andamento
 
 ## Feito nesta rodada
-- App renomeado de rexmon para **resmonl** (Resource Monitor Lite): `.exe`, `.ini`, pasta no `%APPDATA%`, seção do `.ini`, classe da janela, valor do `Run`, recursos (`res/resmonl.*`) e docs. Título da janela, dica da bandeja e ProductName/FileDescription: "Resource Monitor Lite"
-- `.ini` desta máquina copiado de `%APPDATA%exmon` para `%APPDATA%esmonl` (a pasta antiga ficou; pode ser apagada). Sem migração no código
-- `.exe` com 54,3 KB (sem mudança)
+- App renomeado para **resmonl** (Resource Monitor Lite); `CLAUDE.md` → `AGENTS.md`, `status.md` → `HANDOFF.md`; licença MIT
+- Interface em português e inglês, embutida (decisão 9): `src/lang.c` com `tr(id)`, padrão automático pelo idioma do Windows, submenu "Idioma / Language", `Language` no `.ini`. Testado: painéis em auto/pt/en (`PrintWindow`), menu em inglês e troca ao vivo para português pelo menu (gravou `Language=1`)
+- `.exe` com 56,3 KB (+2 KB)
 
 ## Próximo passo
 1. Fase 4: teste de 24 h (handles/GDI/RAM, agora com a bandeja), medição de CPU por 10 min (com e sem PDH), casos de borda (suspensão, NIC/disco USB entrando/saindo, sem GPU)
@@ -18,3 +18,4 @@
 - Usuário: conferir os valores contra o Task Manager (±5 %), incluindo o commit
 - Filtro de discos testado só com um NVMe interno: conectar um USB e rodar `build\resmonl-probe.exe 2`
 - CPU visível (0,21 %) no limite da meta de 0,2 %: confirmar na medição longa
+- Idioma: não testado num Windows em inglês (o automático foi validado só em pt-BR)

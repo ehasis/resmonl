@@ -2,6 +2,7 @@
  * (e recriados só quando o DPI muda); render_paint não aloca. */
 #include <stdio.h>
 #include "render.h"
+#include "lang.h"
 
 enum { C_CPU, C_MEM, C_DISK, C_RX, C_TX, C_GPU, C_COUNT };
 
@@ -261,7 +262,7 @@ void render_paint(HDC dc, const RECT *rc, const Model *m)
     if (s->commit_limit)
         _snwprintf(c, 48, L"  ·  %.0f / %.0f GB", s->commit_used / GB,
                    s->commit_limit / GB);
-    draw_panel_ex(dc, p, L"Memória", C_MEM,
+    draw_panel_ex(dc, p, tr(S_MEMORY), C_MEM,
                   v, m->ram_level == 2 ? COL_CRIT : COL_TEXT,
                   s->commit_limit ? c : NULL, m->commit_level == 2 ? COL_CRIT : COL_TEXT,
                   m->ram_level > m->commit_level ? m->ram_level : m->commit_level,
@@ -272,11 +273,11 @@ void render_paint(HDC dc, const RECT *rc, const Model *m)
     NEXT();
     /* Disco via IOCTL (disk.c): não depende do PDH. */
     if (!(s->flags & SAMPLE_HAS_DISK)) {
-        draw_panel(dc, p, L"Disco", C_DISK, L"n/d", NULL, 0, NULL, 0, 1.0f);
+        draw_panel(dc, p, tr(S_DISK), C_DISK, tr(S_NA), NULL, 0, NULL, 0, 1.0f);
     } else {
         render_fmt_rate(s->disk_bps, a, 24);
         _snwprintf(v, 64, L"%ls  ·  %.0f%%", a, s->disk_active_pct);
-        draw_panel(dc, p, L"Disco", C_DISK, v, &m->disk, C_DISK, NULL, 0,
+        draw_panel(dc, p, tr(S_DISK), C_DISK, v, &m->disk, C_DISK, NULL, 0,
                    scale_of(&m->disk, NULL, DISK_FLOOR));
     }
     ADVANCE();
@@ -286,7 +287,7 @@ void render_paint(HDC dc, const RECT *rc, const Model *m)
     render_fmt_rate(s->net_rx_bps, a, 24);
     render_fmt_rate(s->net_tx_bps, b, 24);
     _snwprintf(v, 64, L"↓ %ls   ↑ %ls", a, b);
-    draw_panel(dc, p, L"Rede", C_RX, v, &m->rx, C_RX, &m->tx, C_TX,
+    draw_panel(dc, p, tr(S_NETWORK), C_RX, v, &m->rx, C_RX, &m->tx, C_TX,
                scale_of(&m->rx, &m->tx, NET_FLOOR));
     ADVANCE();
 
@@ -296,7 +297,7 @@ void render_paint(HDC dc, const RECT *rc, const Model *m)
         if (!m->pdh_ready) {
             draw_panel(dc, p, L"GPU", C_GPU, L"…", NULL, 0, NULL, 0, 1.0f);
         } else if (!(m->avail & SAMPLE_HAS_GPU)) {
-            draw_panel(dc, p, L"GPU", C_GPU, L"n/d", NULL, 0, NULL, 0, 1.0f);
+            draw_panel(dc, p, L"GPU", C_GPU, tr(S_NA), NULL, 0, NULL, 0, 1.0f);
         } else {
             if (m->avail & SAMPLE_HAS_VRAM)
                 _snwprintf(v, 64, L"%.0f%%  ·  %.1f GB", s->gpu_pct, s->vram_used / GB);

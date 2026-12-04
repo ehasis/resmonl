@@ -14,6 +14,7 @@ Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráfi
 | 6 | Alerta de memória | **Commit no painel de memória + borda de alerta** (decisão do usuário, 2026-12-03): mostra `commit usado / limite` (em GB inteiros, sem a palavra "commit": `69%  ·  10 / 15 GB  ·  19 / 32 GB`); borda amarela em atenção e vermelha em crítico, com o trecho que disparou em vermelho. Limites no `.ini`. A taxa de leitura do pagefile (hard faults/s) fica no backlog |
 | 7 | Iniciar com o Windows | **Item de menu marcável** (decisão do usuário, 2026-12-04): valor `resmonl` em `HKCU\...\CurrentVersion\Run` (por usuário, sem admin). O estado fica no registro, não no `.ini`, e respeita o "Desabilitado" do Gerenciador de Tarefas (`StartupApproved\Run`) |
 | 8 | Ícone na bandeja | **Três barras, como a do Gerenciador de Tarefas** (decisão do usuário, 2026-12-04; o disco entrou na mesma data): CPU (turquesa), memória (RAM %, azul) e disco (% de tempo ativo, verde-limão), da esquerda para a direita (4 + 2 + 4 + 2 + 4 px a 16 px), uma faixa por pixel de altura do ícone (16 a 100 % de DPI), com histerese de ¼ de faixa. A barra da memória segue o alerta da decisão 6 (amarela/vermelha, o pior entre RAM e commit). O ícone só é reenviado ao Explorer quando a imagem muda, e o HICON é criado e destruído na mesma chamada (exceção à regra dos objetos GDI, ver §3; o cache de ícones foi descartado porque triplicaria os objetos GDI). Clique mostra/oculta a janela; botão direito abre o menu; a dica mostra os valores em texto (atualizada só com o mouse por perto). `Tray=1` no `.ini` (padrão) e item de menu "Ícone na bandeja". Custo medido: +0,3 MB de private bytes, +1,5 MB de working set, +2 objetos GDI, +3,7 KB no `.exe`; `NIM_MODIFY` ≈ 0,2 a 0,3 ms por mudança |
+| 9 | Idiomas | **Português (pt-BR) e inglês, embutidos no `.exe`** (decisão do usuário, 2026-12-04): sem arquivo externo; tabelas estáticas em `src/lang.c` (`tr(id)`), sem alocação. Padrão automático: português se o idioma da interface do Windows for português, senão inglês. Submenu "Idioma / Language" (Automático, Português, English), com troca ao vivo; `Language` no `.ini` (0 = auto, 1 = pt, 2 = en). Os números continuam com ponto decimal nos dois idiomas; o `resmonl-probe` (ferramenta de diagnóstico) fica só em português. Custo: +2 KB no `.exe` |
 
 **Fora do escopo da v1:** minimizar para a bandeja, alertas (exceto o de memória, decisão 6), log CSV, escolha de disco/NIC, métricas por núcleo, por dispositivo ou por processo, Linux e macOS (ver o [Backlog](#8-backlog-pós-v1)).
 
@@ -185,6 +186,7 @@ resmonl/
 │  ├─ render.c/.h     # backbuffer, painéis e gráficos GDI
 │  ├─ ring.c/.h       # ring buffers estáticos
 │  ├─ config.c/.h     # leitura e escrita do .ini e menu de contexto
+│  ├─ lang.c/.h       # textos da interface (pt-BR e en), embutidos
 │  └─ collect/
 │     ├─ cpu.c  mem.c  net.c  disk.c  pdh.c  collect.c/.h
 ├─ res/

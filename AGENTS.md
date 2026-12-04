@@ -37,4 +37,5 @@ Monitor de recursos ultraleve para Windows: uma janela compacta com 5 gráficos 
 
 ## Convenções
 - Documentação e comentários de alto nível em português; identificadores no código em inglês.
+- Textos da interface nunca ficam soltos no código: todo texto visível vai para `src/lang.c` (um `StrId` em `lang.h` e a tradução em pt-BR e em inglês) e é lido com `tr(id)`. Nomes próprios (CPU, GPU, "Resource Monitor Lite") e os nomes dos idiomas no submenu não são traduzidos.
 - Commits pequenos, por fase ou entregável.

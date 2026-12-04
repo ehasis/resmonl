@@ -32,7 +32,7 @@ if /i "%MODE%"=="debug" (
 )
 
 windres -O coff -i res\resmonl.rc -o build\resmonl.res || goto :fail
-clang %CFLAGS% src\main.c src\render.c src\config.c src\autostart.c src\tray.c %COLLECT% build\resmonl.res -o build\resmonl.exe %LFLAGS% %LIBS% || goto :fail
+clang %CFLAGS% src\main.c src\render.c src\config.c src\autostart.c src\tray.c src\lang.c %COLLECT% build\resmonl.res -o build\resmonl.exe %LFLAGS% %LIBS% || goto :fail
 
 for %%F in (build\resmonl.exe) do echo [%MODE%] build\resmonl.exe = %%~zF bytes
 exit /b 0

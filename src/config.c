@@ -78,6 +78,7 @@ void config_defaults(Config *c)
     c->borderless  = 1;
     c->use_pdh     = 0;
     c->tray        = 1;
+    c->lang        = 0;  /* UI_LANG_AUTO */
     c->commit_warn = 80;
     c->commit_crit = 90;
     c->ram_warn    = 90;
@@ -107,6 +108,9 @@ void config_load(Config *c)
     c->borderless = read_int(L"Borderless", d.borderless, NULL) != 0;
     c->use_pdh    = read_int(L"UsePdh", d.use_pdh, NULL) != 0;
     c->tray       = read_int(L"Tray", d.tray, NULL) != 0;
+    c->lang       = read_int(L"Language", d.lang, NULL);
+    if (c->lang < 0 || c->lang > 2)
+        c->lang = d.lang;
     c->opacity    = read_int(L"Opacity", d.opacity, NULL);
     if (c->opacity < 40)  c->opacity = 40;
     if (c->opacity > 100) c->opacity = 100;
@@ -133,6 +137,7 @@ static int write_all(const Config *c)
            write_int(L"Borderless", c->borderless) &&
            write_int(L"UsePdh", c->use_pdh) &&
            write_int(L"Tray", c->tray) &&
+           write_int(L"Language", c->lang) &&
            write_int(L"CommitWarn", c->commit_warn) &&
            write_int(L"CommitCrit", c->commit_crit) &&
            write_int(L"RamWarn", c->ram_warn) &&

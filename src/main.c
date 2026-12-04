@@ -15,6 +15,7 @@
 #include "autostart.h"
 #include "collect/collect.h"
 #include "config.h"
+#include "lang.h"
 #include "render.h"
 #include "tray.h"
 
@@ -46,10 +47,13 @@ enum {
     IDM_TRAY,
     IDM_AUTOSTART,
     IDM_RESET,
+    IDM_LANG     = 400,  /* + UI_LANG_* */
     IDM_EXIT,
 };
 static const int INTERVALS[] = { 500, 1000, 2000, 5000 };
-static const wchar_t *INTERVAL_TXT[] = { L"0,5 s", L"1 s", L"2 s", L"5 s" };
+static const wchar_t *INTERVAL_TXT[] = { NULL /* tr(S_INTERVAL_HALF) */, L"1 s", L"2 s", L"5 s" };
+/* Nome de cada idioma nele mesmo (não traduzido); o índice 0 (auto) vem de tr(). */
+static const wchar_t *LANG_NAMES[UI_LANG_COUNT] = { NULL, L"Português", L"English" };
 static const int OPACITIES[] = { 100, 90, 80, 70, 60 };
 #define COUNT(a) ((int)(sizeof(a) / sizeof((a)[0])))
 
@@ -205,7 +209,7 @@ static void update_tip(void)
     if (model.pdh_ready && (model.avail & SAMPLE_HAS_GPU))
         _snwprintf(g, 24, L"\nGPU %.0f%%", s->gpu_pct);
     double commit = s->commit_limit ? (double)s->commit_used * 100.0 / (double)s->commit_limit : 0.0;
-    _snwprintf(t, 128, L"CPU %.0f%%\nMemória %.0f%%  ·  commit %.0f%%\nDisco %ls\nRede ↓ %ls  ↑ %ls%ls",
+    _snwprintf(t, 128, tr(S_TIP_FMT),
                s->cpu_pct, s->mem_pct, commit, d, rx, tx, g);
     t[127] = 0;
     tray_tip(t);
@@ -256,13 +260,11 @@ static void save_pos(HWND hwnd)
  * mantendo a posição), depois de confirmar. */
 static void reset_defaults(HWND hwnd)
 {
-    if (MessageBoxW(hwnd, L"Restaurar as configurações padrão?\n\n"
-                          L"Intervalo, transparência, sempre no topo, bordas, GPU, bandeja, "
-                          L"limites do alerta de memória e tamanho da janela.",
-                    APP_TITLE, MB_YESNO | MB_ICONQUESTION) != IDYES)
+    if (MessageBoxW(hwnd, tr(S_RESET_CONFIRM), APP_TITLE, MB_YESNO | MB_ICONQUESTION) != IDYES)
         return;
     int had_pdh = cfg.use_pdh, had_tray = cfg.tray;
     config_defaults(&cfg);
+    lang_set(cfg.lang);
     apply_timer(hwnd);
     apply_opacity(hwnd);
     apply_topmost(hwnd);
@@ -289,11 +291,12 @@ static void reset_defaults(HWND hwnd)
 static void show_menu(HWND hwnd, int x, int y)
 {
     HMENU m = CreatePopupMenu(), mi = CreatePopupMenu(), mo = CreatePopupMenu();
+    HMENU ml = CreatePopupMenu();
     wchar_t txt[16];
 
     int cur_i = 0, cur_o = 0;
     for (int i = 0; i < COUNT(INTERVALS); i++) {
-        AppendMenuW(mi, MF_STRING, IDM_INTERVAL + i, INTERVAL_TXT[i]);
+        AppendMenuW(mi, MF_STRING, IDM_INTERVAL + i, i ? INTERVAL_TXT[i] : tr(S_INTERVAL_HALF));
         if (INTERVALS[i] == cfg.interval_ms) cur_i = i;
     }
     for (int i = 0; i < COUNT(OPACITIES); i++) {
@@ -307,19 +310,26 @@ static void show_menu(HWND hwnd, int x, int y)
         CheckMenuRadioItem(mo, IDM_OPACITY, IDM_OPACITY + COUNT(OPACITIES) - 1,
                            IDM_OPACITY + cur_o, MF_BYCOMMAND);
 
-    AppendMenuW(m, MF_POPUP, (UINT_PTR)mi, L"Intervalo");
-    AppendMenuW(m, MF_POPUP, (UINT_PTR)mo, L"Transparência");
-    AppendMenuW(m, MF_STRING | (cfg.topmost ? MF_CHECKED : 0), IDM_TOPMOST, L"Sempre no topo");
-    AppendMenuW(m, MF_STRING | (cfg.borderless ? MF_CHECKED : 0), IDM_BORDERLESS, L"Sem bordas");
+    for (int i = 0; i < UI_LANG_COUNT; i++)
+        AppendMenuW(ml, MF_STRING, IDM_LANG + i, i ? LANG_NAMES[i] : tr(S_MENU_LANG_AUTO));
+    CheckMenuRadioItem(ml, IDM_LANG, IDM_LANG + UI_LANG_COUNT - 1, IDM_LANG + cfg.lang,
+                       MF_BYCOMMAND);
+
+    AppendMenuW(m, MF_POPUP, (UINT_PTR)mi, tr(S_MENU_INTERVAL));
+    AppendMenuW(m, MF_POPUP, (UINT_PTR)mo, tr(S_MENU_OPACITY));
+    AppendMenuW(m, MF_STRING | (cfg.topmost ? MF_CHECKED : 0), IDM_TOPMOST, tr(S_MENU_TOPMOST));
+    AppendMenuW(m, MF_STRING | (cfg.borderless ? MF_CHECKED : 0), IDM_BORDERLESS,
+                tr(S_MENU_BORDERLESS));
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     AppendMenuW(m, MF_STRING | (cfg.use_pdh ? MF_CHECKED : 0), IDM_PDH, L"GPU (PDH)");
-    AppendMenuW(m, MF_STRING | (cfg.tray ? MF_CHECKED : 0), IDM_TRAY, L"Ícone na bandeja");
+    AppendMenuW(m, MF_STRING | (cfg.tray ? MF_CHECKED : 0), IDM_TRAY, tr(S_MENU_TRAY));
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     AppendMenuW(m, MF_STRING | (autostart_enabled() ? MF_CHECKED : 0), IDM_AUTOSTART,
-                L"Iniciar com o Windows");
-    AppendMenuW(m, MF_STRING, IDM_RESET, L"Restaurar padrões...");
+                tr(S_MENU_AUTOSTART));
+    AppendMenuW(m, MF_POPUP, (UINT_PTR)ml, tr(S_MENU_LANGUAGE));
+    AppendMenuW(m, MF_STRING, IDM_RESET, tr(S_MENU_RESET));
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
-    AppendMenuW(m, MF_STRING, IDM_EXIT, L"Sair");
+    AppendMenuW(m, MF_STRING, IDM_EXIT, tr(S_MENU_EXIT));
 
     int cmd = (int)TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON, x, y, 0, hwnd, NULL);
     DestroyMenu(m);  /* destrói os submenus junto */
@@ -346,6 +356,12 @@ static void show_menu(HWND hwnd, int x, int y)
     } else if (cmd == IDM_TRAY) {
         cfg.tray = !cfg.tray;
         apply_tray(hwnd);
+    } else if (cmd >= IDM_LANG && cmd < IDM_LANG + UI_LANG_COUNT) {
+        cfg.lang = cmd - IDM_LANG;
+        lang_set(cfg.lang);
+        InvalidateRect(hwnd, NULL, FALSE);
+        if (cfg.tray)
+            update_tip();
     } else if (cmd == IDM_AUTOSTART) {
         autostart_set(!autostart_enabled());
         return;  /* fica no registro, não no .ini */
@@ -611,6 +627,7 @@ int WINAPI wWinMain(HINSTANCE hinst, HINSTANCE hprev, PWSTR cmdline, int show)
     ImmDisableIME((DWORD)-1);
 
     config_load(&cfg);
+    lang_set(cfg.lang);
 
     WNDCLASSEXW wc = {0};
     wc.cbSize        = sizeof wc;
