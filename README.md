@@ -1,6 +1,6 @@
 # rexmon
 
-Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráficos ao vivo (CPU, memória, disco, rede e GPU). É escrito em C, só com Win32 + GDI, sem frameworks nem DLLs externas: um único `.exe` de cerca de 50 KB.
+Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráficos ao vivo (CPU, memória, disco, rede e GPU) e um ícone na bandeja com as barras de CPU e memória. É escrito em C, só com Win32 + GDI, sem frameworks nem DLLs externas: um único `.exe` de cerca de 54 KB.
 
 ## O que ele mostra
 
@@ -26,14 +26,24 @@ O painel de memória ganha uma borda colorida quando a máquina se aproxima do l
 
 Ter o commit acima da RAM física é normal: os programas reservam mais memória do que usam de fato. O que importa é a distância até o limite.
 
+### Ícone na bandeja
+
+Duas barras verticais, como as do Gerenciador de Tarefas: **CPU** (ciano) à esquerda e **memória** (RAM em uso, azul) à direita. A barra da memória fica **amarela** ou **vermelha** junto com o alerta de memória.
+
+- **Clique:** oculta a janela ou a traz de volta.
+- **Botão direito:** abre o mesmo menu da janela.
+- **Mouse sobre o ícone:** mostra os valores em texto (CPU, memória e commit, disco, rede e, se estiver ligada, a GPU).
+- No Windows 11, ícones novos ficam ocultos na seta "^". Para deixá-lo sempre visível, arraste-o para a barra de tarefas ou ative-o em *Configurações > Personalização > Barra de tarefas > Outros ícones da bandeja do sistema*.
+- O ícone só é redesenhado quando alguma barra muda de faixa (são 16 faixas a 100 % de DPI). Custa cerca de 0,3 MB de private bytes e pode ser desligado pelo menu.
+
 ### Leveza
 
 Valores medidos no Windows 11, com intervalo de 1 s:
 
 | Métrica | Sem GPU (padrão) | Com GPU (PDH) |
 |---|---|---|
-| Private bytes | ≈ 1,5 MB | ≈ 10,7 MB |
-| Working set | ≈ 8 MB | ≈ 18 MB |
+| Private bytes | ≈ 1,9 MB (≈ 1,6 MB sem o ícone na bandeja) | ≈ 11 MB |
+| Working set | ≈ 10,4 MB (≈ 9 MB sem o ícone na bandeja) | ≈ 19 MB |
 | CPU | ≈ 0,2 % de um núcleo com a janela visível; menos minimizada | |
 
 O PDH, a API de contadores de desempenho do Windows, custa cerca de 9 MB e 2 s na inicialização. Por isso, o painel da GPU vem desligado.
@@ -48,6 +58,7 @@ O PDH, a API de contadores de desempenho do Windows, custa cerca de 9 MB e 2 s n
    - **Sempre no topo**
    - **Sem bordas**
    - **GPU (PDH):** liga ou desliga o painel da GPU. Desligado, o card some e os outros cards ficam mais altos; o tamanho da janela não muda. A memória do PDH só é liberada ao reiniciar o app
+   - **Ícone na bandeja:** liga ou desliga o ícone com as barras de CPU e memória. Ao desligar, a janela oculta pelo ícone volta a aparecer
    - **Iniciar com o Windows:** abre o rexmon ao entrar no Windows (registro `Run` do usuário, sem precisar de administrador). Se o `.exe` mudar de pasta, marque de novo
    - **Restaurar padrões...:** volta as opções, os limites do alerta e o tamanho da janela ao padrão, mantendo a posição
    - **Sair**
@@ -68,6 +79,7 @@ Os limites do alerta de memória só podem ser ajustados editando o arquivo. Edi
 | `Opacity` | `100` | Opacidade, de 40 a 100 (%) |
 | `Borderless` | `1` | Janela sem bordas (0/1) |
 | `UsePdh` | `0` | Painel da GPU via PDH (0/1) |
+| `Tray` | `1` | Ícone na bandeja (0/1) |
 | `CommitWarn` / `CommitCrit` | `80` / `90` | Alerta de commit, em % do limite de commit |
 | `RamWarn` / `RamCrit` | `90` / `95` | Alerta de RAM física em uso, em % |
 | `MemHysteresis` | `5` | Quantos pontos o valor precisa recuar para o alerta apagar (0 a 20) |
@@ -149,6 +161,7 @@ src/main.c           janela, menu, timer e configurações aplicadas
 src/render.c         desenho dos painéis com GDI (backbuffer, sem alocação por quadro)
 src/config.c         leitura e gravação do rexmon.ini
 src/autostart.c      iniciar com o Windows (registro Run do usuário)
+src/tray.c           ícone na bandeja (barras de CPU e memória)
 src/ring.h           buffers circulares das séries (memória estática)
 src/collect/         coletores: cpu, mem, disk, net e pdh (GPU)
 src/probe.c          ferramenta de console rexmon-probe

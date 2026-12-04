@@ -4,14 +4,19 @@
  * Fluxo: timer → collect_sample → rings → InvalidateRect → WM_PAINT (backbuffer).
  * O PDH (só GPU/VRAM) demora cerca de 2 s para iniciar: roda numa thread de init que termina
  * sozinha e avisa a janela com WM_APP_PDH_READY. Todo o resto roda na thread da UI.
- * Configurações: rexmon.ini (config.c), alteradas pelo menu do botão direito. */
+ * Configurações: rexmon.ini (config.c), alteradas pelo menu do botão direito.
+ * Bandeja (tray.c): barras de CPU e memória; clique mostra/oculta a janela,
+ * botão direito abre o mesmo menu. */
 #include <windows.h>
+#include <shellapi.h>
 #include <imm.h>
+#include <stdio.h>
 #include <string.h>
 #include "autostart.h"
 #include "collect/collect.h"
 #include "config.h"
 #include "render.h"
+#include "tray.h"
 
 #define APP_CLASS L"rexmon"
 #define APP_TITLE L"rexmon"
@@ -24,6 +29,8 @@
 
 #define TIMER_ID 1
 #define WM_APP_PDH_READY (WM_APP + 1)
+#define WM_APP_TRAY      (WM_APP + 2)  /* callback do ícone na bandeja */
+#define TIP_HOVER_MS     3000          /* dica atualizada até 3 s após o mouse passar no ícone */
 
 #define STYLE_FRAMED     WS_OVERLAPPEDWINDOW
 /* WS_MAXIMIZEBOX: sem ele, o duplo clique em HTCAPTION não maximiza/restaura. */
@@ -36,6 +43,7 @@ enum {
     IDM_TOPMOST  = 300,
     IDM_BORDERLESS,
     IDM_PDH,
+    IDM_TRAY,
     IDM_AUTOSTART,
     IDM_RESET,
     IDM_EXIT,
@@ -52,6 +60,8 @@ static HBITMAP back_bmp, back_old;
 static int     back_w, back_h;
 
 static int     pdh_loading;  /* thread de init em andamento */
+static UINT    wm_taskbar_created;  /* o Explorer reiniciou: o ícone precisa voltar */
+static DWORD   tray_hover;          /* GetTickCount do último mouse sobre o ícone */
 
 static DWORD WINAPI pdh_thread(LPVOID param)
 {
@@ -149,6 +159,48 @@ static void apply_borderless(HWND hwnd)
                  SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
+/* Liga/desliga o ícone. Sem ícone, a janela oculta pela bandeja volta a aparecer. */
+static void apply_tray(HWND hwnd)
+{
+    if (cfg.tray) {
+        tray_init(hwnd, WM_APP_TRAY);
+        int lvl = model.ram_level > model.commit_level ? model.ram_level : model.commit_level;
+        tray_update(model.last.cpu_pct, model.last.mem_pct, lvl);
+    } else {
+        tray_free();
+        if (!IsWindowVisible(hwnd))
+            ShowWindow(hwnd, SW_SHOW);
+    }
+}
+
+/* Clique no ícone: oculta a janela visível; mostra (e traz à frente) a oculta ou minimizada. */
+static void toggle_window(HWND hwnd)
+{
+    if (IsWindowVisible(hwnd) && !IsIconic(hwnd)) {
+        ShowWindow(hwnd, SW_HIDE);
+    } else {
+        ShowWindow(hwnd, IsIconic(hwnd) ? SW_RESTORE : SW_SHOW);
+        SetForegroundWindow(hwnd);
+    }
+}
+
+/* Dica do ícone: os valores atuais em texto (até 127 caracteres). */
+static void update_tip(void)
+{
+    const Sample *s = &model.last;
+    wchar_t t[128], d[24], rx[24], tx[24], g[24] = L"";
+    render_fmt_rate(s->disk_bps, d, 24);
+    render_fmt_rate(s->net_rx_bps, rx, 24);
+    render_fmt_rate(s->net_tx_bps, tx, 24);
+    if (model.pdh_ready && (model.avail & SAMPLE_HAS_GPU))
+        _snwprintf(g, 24, L"\nGPU %.0f%%", s->gpu_pct);
+    double commit = s->commit_limit ? (double)s->commit_used * 100.0 / (double)s->commit_limit : 0.0;
+    _snwprintf(t, 128, L"CPU %.0f%%\nMemória %.0f%%  ·  commit %.0f%%\nDisco %ls\nRede ↓ %ls  ↑ %ls%ls",
+               s->cpu_pct, s->mem_pct, commit, d, rx, tx, g);
+    t[127] = 0;
+    tray_tip(t);
+}
+
 /* Garante que a janela esteja visível: se menos da metade da largura ou da
  * altura cair na área de trabalho do monitor mais próximo (monitor desligado,
  * sessão remota com uma tela só...), traz o retângulo para dentro dele,
@@ -195,16 +247,18 @@ static void save_pos(HWND hwnd)
 static void reset_defaults(HWND hwnd)
 {
     if (MessageBoxW(hwnd, L"Restaurar as configurações padrão?\n\n"
-                          L"Intervalo, transparência, sempre no topo, bordas, GPU, "
+                          L"Intervalo, transparência, sempre no topo, bordas, GPU, bandeja, "
                           L"limites do alerta de memória e tamanho da janela.",
                     APP_TITLE, MB_YESNO | MB_ICONQUESTION) != IDYES)
         return;
-    int had_pdh = cfg.use_pdh;
+    int had_pdh = cfg.use_pdh, had_tray = cfg.tray;
     config_defaults(&cfg);
     apply_timer(hwnd);
     apply_opacity(hwnd);
     apply_topmost(hwnd);
     apply_borderless(hwnd);
+    if (had_tray != cfg.tray)
+        apply_tray(hwnd);
     if (had_pdh && !cfg.use_pdh)
         pdh_stop();
     else if (!had_pdh && cfg.use_pdh)
@@ -249,6 +303,7 @@ static void show_menu(HWND hwnd, int x, int y)
     AppendMenuW(m, MF_STRING | (cfg.borderless ? MF_CHECKED : 0), IDM_BORDERLESS, L"Sem bordas");
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     AppendMenuW(m, MF_STRING | (cfg.use_pdh ? MF_CHECKED : 0), IDM_PDH, L"GPU (PDH)");
+    AppendMenuW(m, MF_STRING | (cfg.tray ? MF_CHECKED : 0), IDM_TRAY, L"Ícone na bandeja");
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     AppendMenuW(m, MF_STRING | (autostart_enabled() ? MF_CHECKED : 0), IDM_AUTOSTART,
                 L"Iniciar com o Windows");
@@ -278,6 +333,9 @@ static void show_menu(HWND hwnd, int x, int y)
         else
             pdh_stop();
         InvalidateRect(hwnd, NULL, FALSE);
+    } else if (cmd == IDM_TRAY) {
+        cfg.tray = !cfg.tray;
+        apply_tray(hwnd);
     } else if (cmd == IDM_AUTOSTART) {
         autostart_set(!autostart_enabled());
         return;  /* fica no registro, não no .ini */
@@ -324,8 +382,15 @@ static void on_tick(HWND hwnd)
     ring_push(&model.disk, s.disk_bps);
     if (model.pdh_ready)
         ring_push(&model.gpu, s.gpu_pct);
-    /* Minimizada: continua coletando, mas não pinta. */
-    if (!IsIconic(hwnd))
+    if (cfg.tray) {
+        tray_update(s.cpu_pct, s.mem_pct,
+                    model.ram_level > model.commit_level ? model.ram_level : model.commit_level);
+        /* A dica só é atualizada com o mouse por perto: fora isso, nenhum NIM_MODIFY. */
+        if (GetTickCount() - tray_hover < TIP_HOVER_MS)
+            update_tip();
+    }
+    /* Minimizada ou oculta na bandeja: continua coletando, mas não pinta. */
+    if (IsWindowVisible(hwnd) && !IsIconic(hwnd))
         InvalidateRect(hwnd, NULL, FALSE);
 }
 
@@ -359,10 +424,18 @@ static LRESULT hit_test(HWND hwnd, LPARAM lp)
 
 static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
+    if (msg == wm_taskbar_created && msg) {
+        if (cfg.tray)
+            apply_tray(hwnd);
+        return 0;
+    }
     switch (msg) {
     case WM_CREATE: {
         render_init(GetDpiForWindow(hwnd));
         collect_init();
+        wm_taskbar_created = RegisterWindowMessageW(L"TaskbarCreated");
+        if (cfg.tray)
+            tray_init(hwnd, WM_APP_TRAY);
         if (cfg.use_pdh)
             pdh_start(hwnd);
         else
@@ -380,6 +453,26 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         }
         model.avail = (unsigned)wp;
         model.pdh_ready = 1;
+        return 0;
+
+    case WM_APP_TRAY:
+        switch (LOWORD(lp)) {
+        case WM_MOUSEMOVE:
+            tray_hover = GetTickCount();
+            update_tip();
+            break;
+        case NIN_SELECT:
+        case NIN_KEYSELECT:
+            toggle_window(hwnd);
+            break;
+        case WM_CONTEXTMENU:
+            /* Padrão dos menus de bandeja: sem o foreground, o menu não fecha
+             * ao clicar fora; o WM_NULL evita que ele feche na 2ª abertura. */
+            SetForegroundWindow(hwnd);
+            show_menu(hwnd, (short)LOWORD(wp), (short)HIWORD(wp));
+            PostMessageW(hwnd, WM_NULL, 0, 0);
+            break;
+        }
         return 0;
 
     case WM_TIMER:
@@ -487,6 +580,7 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     case WM_DESTROY:
         save_pos(hwnd);
         KillTimer(hwnd, TIMER_ID);
+        tray_free();
         collect_shutdown();
         if (model.pdh_ready)  /* se a thread de init ainda roda, o SO limpa na saída */
             pdh_shutdown();

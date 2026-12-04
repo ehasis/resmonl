@@ -7,20 +7,17 @@ enum { C_CPU, C_MEM, C_DISK, C_RX, C_TX, C_GPU, C_COUNT };
 
 /* Cores das séries: paleta do Gerenciador de Tarefas do Windows 11 (tema escuro). */
 static const COLORREF SERIES[C_COUNT] = {
-    RGB(0x39, 0xb8, 0xe3),  /* CPU    ciano         */
-    RGB(0x5c, 0x9e, 0xfa),  /* MEM    azul          */
+    COL_CPU,                /* CPU    ciano         */
+    COL_MEM,                /* MEM    azul          */
     RGB(0x85, 0xc0, 0x22),  /* DISCO  verde-limão   */
     RGB(0xf5, 0x62, 0x8e),  /* REDE ↓ rosa          */
     RGB(0xfb, 0xb4, 0xc9),  /* REDE ↑ rosa claro    */
     RGB(0xde, 0x68, 0xf2),  /* GPU    magenta       */
 };
-#define COL_BG    RGB(0x1e, 0x1f, 0x24)
 #define COL_PANEL RGB(0x26, 0x27, 0x2d)
 #define COL_GRID  RGB(0x34, 0x35, 0x3c)
 #define COL_TEXT  RGB(0xe0, 0xe0, 0xe4)
 #define COL_DIM   RGB(0x8a, 0x8b, 0x94)
-#define COL_WARN  RGB(0xf2, 0xc0, 0x3c)  /* alerta de memória: atenção (amarelo) */
-#define COL_CRIT  RGB(0xf0, 0x4a, 0x4a)  /* alerta de memória: crítico (vermelho) */
 
 #define DISK_FLOOR (1024.0f * 1024.0f)  /* escala mínima: 1 MB/s  */
 #define NET_FLOOR  (64.0f * 1024.0f)    /* escala mínima: 64 KB/s */
@@ -88,7 +85,7 @@ void render_init(UINT dpi)
 
 /* ---------- formatação ---------- */
 
-static void fmt_rate(float bps, wchar_t *out, int n)
+void render_fmt_rate(float bps, wchar_t *out, int n)
 {
     if (bps >= 1024.0f * 1024.0f * 1024.0f)
         _snwprintf(out, n, L"%.2f GB/s", bps / (1024.0f * 1024.0f * 1024.0f));
@@ -277,7 +274,7 @@ void render_paint(HDC dc, const RECT *rc, const Model *m)
     if (!(s->flags & SAMPLE_HAS_DISK)) {
         draw_panel(dc, p, L"Disco", C_DISK, L"n/d", NULL, 0, NULL, 0, 1.0f);
     } else {
-        fmt_rate(s->disk_bps, a, 24);
+        render_fmt_rate(s->disk_bps, a, 24);
         _snwprintf(v, 64, L"%ls  ·  %.0f%%", a, s->disk_active_pct);
         draw_panel(dc, p, L"Disco", C_DISK, v, &m->disk, C_DISK, NULL, 0,
                    scale_of(&m->disk, NULL, DISK_FLOOR));
@@ -286,8 +283,8 @@ void render_paint(HDC dc, const RECT *rc, const Model *m)
 
     /* Rede: área = recebido, linha = enviado */
     NEXT();
-    fmt_rate(s->net_rx_bps, a, 24);
-    fmt_rate(s->net_tx_bps, b, 24);
+    render_fmt_rate(s->net_rx_bps, a, 24);
+    render_fmt_rate(s->net_tx_bps, b, 24);
     _snwprintf(v, 64, L"↓ %ls   ↑ %ls", a, b);
     draw_panel(dc, p, L"Rede", C_RX, v, &m->rx, C_RX, &m->tx, C_TX,
                scale_of(&m->rx, &m->tx, NET_FLOOR));

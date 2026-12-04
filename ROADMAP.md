@@ -7,14 +7,15 @@ Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráfi
 | # | Tema | Decisão |
 |---|------|---------|
 | 1 | Plataforma | **Somente Windows** (10 1809+ / 11) |
-| 2 | Interface | **Somente janela compacta**, sem bandeja e sem overlay |
+| 2 | Interface | **Janela compacta + ícone na bandeja** (bandeja incluída pela decisão 8), sem overlay |
 | 3 | Stack | **C/C++ Win32 puro**: GDI, sem frameworks |
 | 4 | Granularidade | **Só totais agregados**, uma série por recurso |
 | 5 | Extras | **Configurações básicas**: intervalo, sempre no topo, transparência e posição, persistidos em `.ini` |
 | 6 | Alerta de memória | **Commit no painel de memória + borda de alerta** (decisão do usuário, 2026-12-03): mostra `commit usado / limite` (em GB inteiros, sem a palavra "commit": `69%  ·  10 / 15 GB  ·  19 / 32 GB`); borda amarela em atenção e vermelha em crítico, com o trecho que disparou em vermelho. Limites no `.ini`. A taxa de leitura do pagefile (hard faults/s) fica no backlog |
 | 7 | Iniciar com o Windows | **Item de menu marcável** (decisão do usuário, 2026-12-04): valor `rexmon` em `HKCU\...\CurrentVersion\Run` (por usuário, sem admin). O estado fica no registro, não no `.ini`, e respeita o "Desabilitado" do Gerenciador de Tarefas (`StartupApproved\Run`) |
+| 8 | Ícone na bandeja | **Barra dupla, como a do Gerenciador de Tarefas** (decisão do usuário, 2026-12-04): CPU (ciano) à esquerda e memória (RAM %) à direita, uma faixa por pixel de altura do ícone (16 a 100 % de DPI), com histerese de ¼ de faixa. A barra da memória segue o alerta da decisão 6 (amarela/vermelha, o pior entre RAM e commit). O ícone só é reenviado ao Explorer quando a imagem muda, e o HICON é criado e destruído na mesma chamada (exceção à regra dos objetos GDI, ver §3; o cache de ícones foi descartado porque triplicaria os objetos GDI). Clique mostra/oculta a janela; botão direito abre o menu; a dica mostra os valores em texto (atualizada só com o mouse por perto). `Tray=1` no `.ini` (padrão) e item de menu "Ícone na bandeja". Custo medido: +0,3 MB de private bytes, +1,5 MB de working set, +2 objetos GDI, +3,7 KB no `.exe`; `NIM_MODIFY` ≈ 0,2 a 0,3 ms por mudança |
 
-**Fora do escopo da v1:** ícone na bandeja, alertas (exceto o de memória, decisão 6), log CSV, escolha de disco/NIC, métricas por núcleo, por dispositivo ou por processo, Linux e macOS (ver o [Backlog](#8-backlog-pós-v1)).
+**Fora do escopo da v1:** minimizar para a bandeja, alertas (exceto o de memória, decisão 6), log CSV, escolha de disco/NIC, métricas por núcleo, por dispositivo ou por processo, Linux e macOS (ver o [Backlog](#8-backlog-pós-v1)).
 
 ## 2. Metas de leveza (critérios de aceite)
 
@@ -63,7 +64,7 @@ Monitor de recursos **ultraleve** para Windows: uma janela compacta com 5 gráfi
 
 **Princípios:**
 - **Uma thread de UI**: a coleta roda no próprio loop de mensagens. A exceção é uma thread de init que só executa o `pdh_init` (≈ 2 s), avisa com `WM_APP_PDH_READY` e termina.
-- **Zero alocação dinâmica depois da inicialização**: buffers estáticos e objetos GDI criados uma vez.
+- **Zero alocação dinâmica depois da inicialização**: buffers estáticos e objetos GDI persistentes criados uma vez. Exceção: o HICON da bandeja, imutável por natureza, é criado e destruído na mesma chamada e só quando a imagem muda; a contagem de handles GDI/USER fica constante (verificada no teste de 24 h).
 - **APIs baratas primeiro**: PDH só onde não há alternativa simples (GPU).
 - **Não pintar o que ninguém vê**: com a janela minimizada ou ocluída, a coleta continua e a pintura para.
 
@@ -217,7 +218,7 @@ rexmon/
 
 Itens levantados na entrevista e deixados de fora conscientemente:
 
-- Ícone na bandeja com mini-gráfico e minimizar para a bandeja
+- Minimizar para a bandeja (o ícone já existe, decisão 8: o clique nele oculta a janela, mas o botão minimizar continua indo para a barra de tarefas)
 - Alertas por limiar (mudança de cor ou piscar) nos outros recursos; o de memória já existe (decisão 6)
 - Leituras do pagefile por segundo (hard faults/s, `\Memory\Pages Input/sec`): o sinal direto de paginação atrapalhando. Barato com o PDH ligado (o catálogo já está carregado); sem o PDH, via `NtQuerySystemInformation(SystemPerformanceInformation)` (semi-documentada)
 - Log em CSV com rotação
