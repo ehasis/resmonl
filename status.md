@@ -6,6 +6,7 @@
 
 ## Feito nesta rodada
 - Ícone na bandeja (`src/tray.c`, decisão 8): três barras, CPU, memória e disco (% de tempo ativo), uma faixa por pixel de altura, com histerese; a barra da memória fica amarela/vermelha com o alerta. Clique mostra/oculta a janela, botão direito abre o menu, dica com os valores (atualizada só com o mouse por perto). `Tray=1` no `.ini` e item de menu; volta sozinho no `TaskbarCreated`
+- Cor da CPU trocada de ciano `#39B8E3` para turquesa `#2EC9B0` (janela e bandeja): ficava perto demais do azul da memória (ΔE2000 15,5 → 35,4)
 - Regra dos objetos GDI revista (`CLAUDE.md`, `ROADMAP.md` §3): o HICON é criado e destruído na mesma chamada, só quando a imagem muda
 - Medido: `.exe` com 54,3 KB (+4,3 KB com a bandeja); com o ícone, +0,3 MB de private bytes (1,9 MB), +1,5 MB de working set (10,4 MB) e +2 objetos GDI (31). Handles constantes após 20 `TaskbarCreated` e 40 s de carga oscilante
 - Testado: barras (disco sob carga de gravação paralela), cores de atenção e crítico, dica, clique (oculta/mostra) e menu pela bandeja

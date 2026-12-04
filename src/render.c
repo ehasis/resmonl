@@ -7,7 +7,7 @@ enum { C_CPU, C_MEM, C_DISK, C_RX, C_TX, C_GPU, C_COUNT };
 
 /* Cores das séries: paleta do Gerenciador de Tarefas do Windows 11 (tema escuro). */
 static const COLORREF SERIES[C_COUNT] = {
-    COL_CPU,                /* CPU    ciano         */
+    COL_CPU,                /* CPU    turquesa      */
     COL_MEM,                /* MEM    azul          */
     COL_DISK,               /* DISCO  verde-limão   */
     RGB(0xf5, 0x62, 0x8e),  /* REDE ↓ rosa          */

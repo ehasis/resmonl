@@ -28,7 +28,7 @@ Ter o commit acima da RAM física é normal: os programas reservam mais memória
 
 ### Ícone na bandeja
 
-Três barras verticais, como as do Gerenciador de Tarefas: **CPU** (ciano), **memória** (RAM em uso, azul) e **disco** (% de tempo ativo, verde-limão). A barra da memória fica **amarela** ou **vermelha** junto com o alerta de memória.
+Três barras verticais, como as do Gerenciador de Tarefas: **CPU** (turquesa), **memória** (RAM em uso, azul) e **disco** (% de tempo ativo, verde-limão). A barra da memória fica **amarela** ou **vermelha** junto com o alerta de memória.
 
 - **Clique:** oculta a janela ou a traz de volta.
 - **Botão direito:** abre o mesmo menu da janela.
