@@ -93,7 +93,7 @@ static DWORD WINAPI pdh_thread(LPVOID param)
     return 0;
 }
 
-/* ---------- PDH liga/desliga (UsePdh) ---------- */
+/* ---------- PDH liga/desliga (ShowGpu) ---------- */
 
 static void pdh_start(HWND hwnd)
 {
@@ -324,7 +324,7 @@ static void reset_defaults(HWND hwnd)
 {
     if (MessageBoxW(hwnd, tr(S_RESET_CONFIRM), APP_TITLE, MB_YESNO | MB_ICONQUESTION) != IDYES)
         return;
-    int had_pdh = cfg.use_pdh, had_tray = cfg.tray;
+    int had_pdh = cfg.show_gpu, had_tray = cfg.tray;
     config_defaults(&cfg);
     model.compact = cfg.compact;
     model.show = cfg.show;
@@ -335,9 +335,9 @@ static void reset_defaults(HWND hwnd)
     apply_borderless(hwnd);
     if (had_tray != cfg.tray)
         apply_tray(hwnd);
-    if (had_pdh && !cfg.use_pdh)
+    if (had_pdh && !cfg.show_gpu)
         pdh_stop();
-    else if (!had_pdh && cfg.use_pdh)
+    else if (!had_pdh && cfg.show_gpu)
         pdh_start(hwnd);
     model.ram_level = model.commit_level = 0;  /* recalculados no próximo tick */
 
@@ -400,7 +400,7 @@ static void show_menu(HWND hwnd, int x, int y)
         if (l == cfg.lang) cur_l = i;
     }
     /* Exibir: o último indicador visível fica desabilitado (a janela nunca fica vazia). */
-    int visible = cfg.use_pdh;
+    int visible = cfg.show_gpu;
     for (int i = 0; i < COUNT(SHOW_ITEMS); i++)
         visible += (cfg.show & SHOW_ITEMS[i]) != 0;
     const wchar_t *show_txt[] = { L"CPU", tr(S_MEMORY), tr(S_DISK), tr(S_NETWORK) };
@@ -409,8 +409,8 @@ static void show_menu(HWND hwnd, int x, int y)
         AppendMenuW(ms, MF_STRING | (on ? MF_CHECKED : 0) | (on && visible == 1 ? MF_GRAYED : 0),
                     IDM_SHOW + i, show_txt[i]);
     }
-    AppendMenuW(ms, MF_STRING | (cfg.use_pdh ? MF_CHECKED : 0) |
-                    (cfg.use_pdh && visible == 1 ? MF_GRAYED : 0), IDM_PDH, L"GPU");
+    AppendMenuW(ms, MF_STRING | (cfg.show_gpu ? MF_CHECKED : 0) |
+                    (cfg.show_gpu && visible == 1 ? MF_GRAYED : 0), IDM_PDH, L"GPU");
 
     /* Por posição: os IDs não seguem a ordem do submenu. */
     CheckMenuRadioItem(ml, 0, UI_LANG_COUNT - 1, cur_l, MF_BYPOSITION);
@@ -458,8 +458,8 @@ static void show_menu(HWND hwnd, int x, int y)
         model.show = cfg.show;
         InvalidateRect(hwnd, NULL, FALSE);
     } else if (cmd == IDM_PDH) {
-        cfg.use_pdh = !cfg.use_pdh;
-        if (cfg.use_pdh)
+        cfg.show_gpu = !cfg.show_gpu;
+        if (cfg.show_gpu)
             pdh_start(hwnd);
         else
             pdh_stop();
@@ -576,7 +576,7 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         wm_taskbar_created = RegisterWindowMessageW(L"TaskbarCreated");
         if (cfg.tray)
             tray_init(hwnd, WM_APP_TRAY);
-        if (cfg.use_pdh)
+        if (cfg.show_gpu)
             pdh_start(hwnd);
         else
             model.pdh_off = 1;
@@ -587,7 +587,7 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     }
     case WM_APP_PDH_READY:
         pdh_loading = 0;
-        if (!cfg.use_pdh) {  /* desativado enquanto a thread carregava */
+        if (!cfg.show_gpu) {  /* desativado enquanto a thread carregava */
             pdh_shutdown();
             return 0;
         }

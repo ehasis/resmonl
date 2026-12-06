@@ -87,8 +87,8 @@ The memory alert limits can only be changed by editing the file. Edit it with re
 | `Borderless` | `1` | Borderless window (0/1) |
 | `Compact` | `0` | Compact mode: one card with overlapping lines (0/1) |
 | `HCompact` | — | Window height in compact mode, in pixels (`H` is the height in normal mode) |
-| `UsePdh` | `0` | GPU panel through PDH (0/1) |
 | `ShowCpu`, `ShowMemory`, `ShowDisk`, `ShowNetwork` | `1` | Show each indicator (0/1) |
+| `ShowGpu` | `0` | Show the GPU panel, through PDH (0/1). Called `UsePdh` up to 1.0.0; the old name is still read and is replaced on the next save |
 | `Tray` | `1` | Tray icon (0/1) |
 | `Language` | `auto` | Interface language: `auto` (follows Windows), `pt`, `en`, `es`, `de`, `fr` or `it` |
 | `CommitWarn` / `CommitCrit` | `80` / `90` | Commit alert, in % of the commit limit |

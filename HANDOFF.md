@@ -6,7 +6,7 @@
 
 ## Done this round
 - Compact mode (decision 11): one card with a flowing legend and overlapping lines; each mode remembers its own height (`H` / `HCompact`)
-- "Show" submenu (decision 12) in place of "Show GPU": CPU, Memory, Disk, Network, GPU (`ShowCpu`/`ShowMemory`/`ShowDisk`/`ShowNetwork`, GPU = `UsePdh`); the last visible item is grayed out
+- "Show" submenu (decision 12) in place of "Show GPU": CPU, Memory, Disk, Network, GPU (`ShowCpu`/`ShowMemory`/`ShowDisk`/`ShowNetwork`, GPU = `ShowGpu`, formerly `UsePdh`, migrated on save); the last visible item is grayed out
 - Tested through the real menu: toggling compact (7×, GDI/USER constant), height per mode across restarts, hiding CPU, grayed last item, compact with memory + network only
 - `.exe` at 66.0 KB (67 584 bytes)
 

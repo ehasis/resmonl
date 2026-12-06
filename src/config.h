@@ -5,7 +5,7 @@
 #ifndef RESMONL_CONFIG_H
 #define RESMONL_CONFIG_H
 
-/* Indicadores visíveis (Config.show / Model.show); a GPU segue o use_pdh. */
+/* Indicadores visíveis (Config.show / Model.show); a GPU é o show_gpu. */
 enum { SHOW_CPU = 1, SHOW_MEM = 2, SHOW_DISK = 4, SHOW_NET = 8, SHOW_ALL = 15 };
 
 typedef struct {
@@ -17,7 +17,7 @@ typedef struct {
     int tray;         /* 0/1 (padrão 1): ícone na bandeja com as barras de CPU, memória e disco */
     int lang;         /* UI_LANG_AUTO/PT/EN (lang.h), padrão auto: idioma do Windows */
     int show;         /* SHOW_* (padrão SHOW_ALL); se nada ficar visível, volta a CPU */
-    int use_pdh;      /* 0/1 (padrão 0): 0 = não carrega o PDH (a GPU fica sem valor, economiza ≈ 9 MB) */
+    int show_gpu;     /* 0/1 (padrão 0), ShowGpu no .ini: 0 = não carrega o PDH (sem card da GPU, economiza ≈ 9 MB) */
     /* Alerta do painel de memória, em % (1..100): atenção = borda amarela,
      * crítico = borda e valor em vermelho. O nível só cai quando o valor recua
      * mem_hyst pontos abaixo da linha (evita piscar). */

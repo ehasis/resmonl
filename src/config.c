@@ -78,7 +78,7 @@ void config_defaults(Config *c)
     c->opacity     = 100;
     c->borderless  = 1;
     c->compact     = 0;
-    c->use_pdh     = 0;
+    c->show_gpu    = 0;
     c->show        = SHOW_ALL;
     c->tray        = 1;
     c->lang        = 0;  /* UI_LANG_AUTO */
@@ -110,12 +110,14 @@ void config_load(Config *c)
     c->topmost    = read_int(L"TopMost", d.topmost, NULL) != 0;
     c->borderless = read_int(L"Borderless", d.borderless, NULL) != 0;
     c->compact    = read_int(L"Compact", d.compact, NULL) != 0;
-    c->use_pdh    = read_int(L"UsePdh", d.use_pdh, NULL) != 0;
+    /* ShowGpu substituiu UsePdh (2026-12-06): o nome antigo ainda é lido se o
+     * novo não existir, e some do .ini no próximo config_save. */
+    c->show_gpu   = read_int(L"ShowGpu", read_int(L"UsePdh", d.show_gpu, NULL), NULL) != 0;
     c->show = (read_int(L"ShowCpu", 1, NULL) ? SHOW_CPU : 0) |
               (read_int(L"ShowMemory", 1, NULL) ? SHOW_MEM : 0) |
               (read_int(L"ShowDisk", 1, NULL) ? SHOW_DISK : 0) |
               (read_int(L"ShowNetwork", 1, NULL) ? SHOW_NET : 0);
-    if (!c->show && !c->use_pdh)
+    if (!c->show && !c->show_gpu)
         c->show = SHOW_CPU;
     c->tray       = read_int(L"Tray", d.tray, NULL) != 0;
     wchar_t code[16];
@@ -148,7 +150,8 @@ static int write_all(const Config *c)
            write_int(L"Opacity", c->opacity) &&
            write_int(L"Borderless", c->borderless) &&
            write_int(L"Compact", c->compact) &&
-           write_int(L"UsePdh", c->use_pdh) &&
+           write_int(L"ShowGpu", c->show_gpu) &&
+           (WritePrivateProfileStringW(SECTION, L"UsePdh", NULL, ini_path), 1) &&
            write_int(L"ShowCpu", (c->show & SHOW_CPU) != 0) &&
            write_int(L"ShowMemory", (c->show & SHOW_MEM) != 0) &&
            write_int(L"ShowDisk", (c->show & SHOW_DISK) != 0) &&
