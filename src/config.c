@@ -87,7 +87,7 @@ void config_defaults(Config *c)
     c->ram_crit    = 95;
     c->mem_hyst    = 5;
     c->has_pos     = 0;
-    c->x = c->y = c->w = c->h = 0;
+    c->x = c->y = c->w = c->h = c->hc = 0;
 }
 
 void config_load(Config *c)
@@ -130,6 +130,8 @@ void config_load(Config *c)
     c->w = read_int(L"W", 0, &found);
     c->h = read_int(L"H", 0, &found);
     c->has_pos = found == 4 && c->w > 0 && c->h > 0;
+    c->hc = read_int(L"HCompact", 0, NULL);
+    if (c->hc < 0) c->hc = 0;
 }
 
 static int write_all(const Config *c)
@@ -149,7 +151,8 @@ static int write_all(const Config *c)
            write_int(L"MemHysteresis", c->mem_hyst) &&
            (!c->has_pos ||
             (write_int(L"X", c->x) && write_int(L"Y", c->y) &&
-             write_int(L"W", c->w) && write_int(L"H", c->h)));
+             write_int(L"W", c->w) && write_int(L"H", c->h))) &&
+           (!c->hc || write_int(L"HCompact", c->hc));
 }
 
 void config_save(const Config *c)

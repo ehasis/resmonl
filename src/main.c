@@ -186,14 +186,23 @@ static void apply_borderless(HWND hwnd)
 static int def_h(void) { return cfg.compact ? DEF_H_COMPACT : DEF_H; }
 static int min_h(void) { return cfg.compact ? MIN_H_COMPACT : MIN_H; }
 
-/* Troca de modo: a janela passa para a altura padrão do novo modo, mantendo a
- * largura e o canto superior esquerdo (maximizada, só redesenha). */
-static void apply_compact(HWND hwnd)
+/* Altura guardada do modo atual, em pixels físicos (padrão se ainda não houver). */
+static int mode_height(UINT dpi)
 {
+    int h = cfg.compact ? cfg.hc : (cfg.has_pos ? cfg.h : 0);
+    return h > 0 ? h : MulDiv(def_h(), (int)dpi, 96);
+}
+
+/* Troca de modo: guarda a altura do modo que sai e aplica a do modo que entra,
+ * mantendo a largura e o canto superior esquerdo (maximizada, só redesenha). */
+static void toggle_compact(HWND hwnd)
+{
+    save_pos(hwnd);
+    cfg.compact = !cfg.compact;
     model.compact = cfg.compact;
     RECT r;
     if (!IsIconic(hwnd) && !IsZoomed(hwnd) && GetWindowRect(hwnd, &r)) {
-        r.bottom = r.top + MulDiv(def_h(), (int)GetDpiForWindow(hwnd), 96);
+        r.bottom = r.top + mode_height(GetDpiForWindow(hwnd));
         fit_to_monitor(&r);
         SetWindowPos(hwnd, NULL, r.left, r.top, r.right - r.left, r.bottom - r.top,
                      SWP_NOZORDER | SWP_NOACTIVATE);
@@ -295,7 +304,13 @@ static void save_pos(HWND hwnd)
     cfg.x = r.left;
     cfg.y = r.top;
     cfg.w = r.right - r.left;
-    cfg.h = r.bottom - r.top;
+    if (cfg.compact) {
+        cfg.hc = r.bottom - r.top;
+        if (!cfg.has_pos || cfg.h <= 0)  /* o modo normal ainda não tem altura */
+            cfg.h = MulDiv(DEF_H, (int)GetDpiForWindow(hwnd), 96);
+    } else {
+        cfg.h = r.bottom - r.top;
+    }
     cfg.has_pos = 1;
     config_save(&cfg);
 }
@@ -420,8 +435,7 @@ static void show_menu(HWND hwnd, int x, int y)
         cfg.borderless = !cfg.borderless;
         apply_borderless(hwnd);
     } else if (cmd == IDM_COMPACT) {
-        cfg.compact = !cfg.compact;
-        apply_compact(hwnd);
+        toggle_compact(hwnd);
     } else if (cmd == IDM_PDH) {
         cfg.use_pdh = !cfg.use_pdh;
         if (cfg.use_pdh)
@@ -745,7 +759,7 @@ int WINAPI wWinMain(HINSTANCE hinst, HINSTANCE hprev, PWSTR cmdline, int show)
      * ficado fora da tela (ex.: o monitor onde ela estava foi desconectado). */
     int x = CW_USEDEFAULT, y = CW_USEDEFAULT, w, h;
     if (cfg.has_pos) {
-        RECT saved = { cfg.x, cfg.y, cfg.x + cfg.w, cfg.y + cfg.h };
+        RECT saved = { cfg.x, cfg.y, cfg.x + cfg.w, cfg.y + mode_height(GetDpiForSystem()) };
         fit_to_monitor(&saved);
         x = saved.left;
         y = saved.top;

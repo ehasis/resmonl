@@ -21,7 +21,8 @@ typedef struct {
     int ram_warn, ram_crit;        /* RAM física em uso: 90 / 95 */
     int mem_hyst;                  /* 0..20, padrão 5 */
     int has_pos;      /* 1 se x/y/w/h vieram do .ini */
-    int x, y, w, h;   /* retângulo da janela, em pixels físicos */
+    int x, y, w, h;   /* retângulo da janela, em pixels físicos; h = altura do modo normal */
+    int hc;           /* altura do modo compacto, em pixels físicos (0 = padrão) */
 } Config;
 
 void config_defaults(Config *c);    /* valores padrão; has_pos = 0 */
