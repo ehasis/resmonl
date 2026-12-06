@@ -12,7 +12,8 @@ enum { UI_LANG_AUTO, UI_LANG_PT, UI_LANG_EN, UI_LANG_ES, UI_LANG_DE, UI_LANG_FR,
        UI_LANG_COUNT };
 
 typedef enum {
-    S_MEMORY,         /* títulos dos painéis (CPU e GPU não mudam) */
+    S_MEMORY,         /* nomes dos indicadores no menu Exibir (CPU e GPU não mudam) */
+    S_MEMORY_SHORT,   /* título curto da memória nos cards ("Mem"); disco e rede usam o mesmo do menu */
     S_DISK,
     S_NETWORK,
     S_NA,             /* valor indisponível */

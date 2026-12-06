@@ -317,7 +317,7 @@ static void render_compact(HDC dc, const RECT *rc, const Model *m)
         n++;
     }
     if (m->show & SHOW_MEM) {
-        it[n] = (LegendItem){ tr(S_MEMORY), C_MEM, m->ram_level == 2 ? COL_CRIT : COL_TEXT, L"" };
+        it[n] = (LegendItem){ tr(S_MEMORY_SHORT), C_MEM, m->ram_level == 2 ? COL_CRIT : COL_TEXT, L"" };
         _snwprintf(it[n].val, 48, L"%.0f%%", s->mem_pct);
         n++;
     }
@@ -431,7 +431,7 @@ void render_paint(HDC dc, const RECT *rc, const Model *m)
         if (s->commit_limit)
             _snwprintf(c, 48, L"  ·  %.0f / %.0f GB", s->commit_used / GB,
                        s->commit_limit / GB);
-        draw_panel_ex(dc, p, tr(S_MEMORY), C_MEM,
+        draw_panel_ex(dc, p, tr(S_MEMORY_SHORT), C_MEM,
                       v, m->ram_level == 2 ? COL_CRIT : COL_TEXT,
                       s->commit_limit ? c : NULL, m->commit_level == 2 ? COL_CRIT : COL_TEXT,
                       m->ram_level > m->commit_level ? m->ram_level : m->commit_level,

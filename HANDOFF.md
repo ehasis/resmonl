@@ -7,6 +7,7 @@
 ## Done this round
 - Compact mode (decision 11): one card with a flowing legend and overlapping lines; each mode remembers its own height (`H` / `HCompact`)
 - "Show" submenu (decision 12) in place of "Show GPU": CPU, Memory, Disk, Network, GPU (`ShowCpu`/`ShowMemory`/`ShowDisk`/`ShowNetwork`, GPU = `ShowGpu`, formerly `UsePdh`, migrated on save); the last visible item is grayed out
+- Memory card label shortened to "Mem" ("Mém" in fr; de keeps "Speicher"); the Show menu and the tooltip keep the full name
 - Tested through the real menu: toggling compact (7×, GDI/USER constant), height per mode across restarts, hiding CPU, grayed last item, compact with memory + network only
 - `.exe` at 66.0 KB (67 584 bytes)
 
@@ -19,5 +20,5 @@
 - User: check the values against Task Manager (±5 %), including commit
 - Disk filter tested only with one internal NVMe: plug in a USB disk and run `build\resmonl-probe.exe 2`
 - Visible CPU (0.21 %) at the edge of the 0.2 % target: confirm in the long measurement
-- Languages: es/de/fr/it translations not reviewed by native speakers (new: `S_MENU_COMPACT`, `S_MENU_SHOW`)
+- Languages: es/de/fr/it translations not reviewed by native speakers (new: `S_MENU_COMPACT`, `S_MENU_SHOW`, `S_MEMORY_SHORT`)
 - Code comments are still in Portuguese

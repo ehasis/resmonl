@@ -6,6 +6,7 @@
 
 static const wchar_t *const PT[S_COUNT] = {
     [S_MEMORY]          = L"Memória",
+    [S_MEMORY_SHORT]    = L"Mem",
     [S_DISK]            = L"Disco",
     [S_NETWORK]         = L"Rede",
     [S_NA]              = L"n/d",
@@ -32,6 +33,7 @@ static const wchar_t *const PT[S_COUNT] = {
 
 static const wchar_t *const EN[S_COUNT] = {
     [S_MEMORY]          = L"Memory",
+    [S_MEMORY_SHORT]    = L"Mem",
     [S_DISK]            = L"Disk",
     [S_NETWORK]         = L"Network",
     [S_NA]              = L"n/a",
@@ -58,6 +60,7 @@ static const wchar_t *const EN[S_COUNT] = {
 
 static const wchar_t *const ES[S_COUNT] = {
     [S_MEMORY]          = L"Memoria",
+    [S_MEMORY_SHORT]    = L"Mem",
     [S_DISK]            = L"Disco",
     [S_NETWORK]         = L"Red",
     [S_NA]              = L"n/d",
@@ -84,6 +87,7 @@ static const wchar_t *const ES[S_COUNT] = {
 
 static const wchar_t *const DE[S_COUNT] = {
     [S_MEMORY]          = L"Speicher",
+    [S_MEMORY_SHORT]    = L"Speicher",
     [S_DISK]            = L"Datenträger",
     [S_NETWORK]         = L"Netzwerk",
     [S_NA]              = L"k. A.",
@@ -110,6 +114,7 @@ static const wchar_t *const DE[S_COUNT] = {
 
 static const wchar_t *const FR[S_COUNT] = {
     [S_MEMORY]          = L"Mémoire",
+    [S_MEMORY_SHORT]    = L"Mém",
     [S_DISK]            = L"Disque",
     [S_NETWORK]         = L"Réseau",
     [S_NA]              = L"n/d",
@@ -136,6 +141,7 @@ static const wchar_t *const FR[S_COUNT] = {
 
 static const wchar_t *const IT[S_COUNT] = {
     [S_MEMORY]          = L"Memoria",
+    [S_MEMORY_SHORT]    = L"Mem",
     [S_DISK]            = L"Disco",
     [S_NETWORK]         = L"Rete",
     [S_NA]              = L"n/d",
