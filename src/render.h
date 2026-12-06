@@ -8,12 +8,14 @@
 
 typedef struct {
     Ring     cpu, mem, disk, rx, tx, gpu;
+    Ring     disk_act;   /* % de tempo ativo do disco (linha do modo compacto) */
     Sample   last;
     int      pdh_ready;  /* 0 = PDH ainda iniciando (GPU mostra "…") */
     int      pdh_off;    /* 1 = PDH desativado na configuração (GPU mostra "desativado") */
     unsigned avail;      /* SAMPLE_HAS_* retornado por pdh_init */
     int      ram_level;     /* alerta da memória: 0 normal, 1 atenção, 2 crítico */
     int      commit_level;
+    int      compact;    /* 1 = modo compacto: um card só, com as linhas sobrepostas */
 } Model;
 
 /* Cores compartilhadas com o ícone da bandeja (tray.c). */

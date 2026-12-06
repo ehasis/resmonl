@@ -30,6 +30,8 @@
 #define DEF_H 420
 #define MIN_W 160
 #define MIN_H 220
+#define DEF_H_COMPACT 150  /* modo compacto: um card só, a janela fica mais baixa */
+#define MIN_H_COMPACT 120
 #define GRIP  6          /* borda de redimensionamento no modo sem bordas (px lógicos) */
 
 #define TIMER_ID 1
@@ -48,6 +50,7 @@ enum {
     IDM_OPACITY  = 200,  /* + índice em OPACITIES */
     IDM_TOPMOST  = 300,
     IDM_BORDERLESS,
+    IDM_COMPACT,
     IDM_PDH,
     IDM_TRAY,
     IDM_AUTOSTART,
@@ -143,6 +146,9 @@ static void back_ensure(HDC dc, int w, int h)
 
 /* ---------- aplicação das configurações ---------- */
 
+static int  fit_to_monitor(RECT *r);
+static void save_pos(HWND hwnd);
+
 static void apply_timer(HWND hwnd)
 {
     /* Tolerância de 10 % deixa o Windows agrupar wakeups. Mesmo ID = substitui. */
@@ -174,6 +180,26 @@ static void apply_borderless(HWND hwnd)
     SetWindowLongPtrW(hwnd, GWL_STYLE, st);
     SetWindowPos(hwnd, NULL, 0, 0, 0, 0,
                  SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
+/* Altura padrão / mínima do modo atual, em pixels lógicos. */
+static int def_h(void) { return cfg.compact ? DEF_H_COMPACT : DEF_H; }
+static int min_h(void) { return cfg.compact ? MIN_H_COMPACT : MIN_H; }
+
+/* Troca de modo: a janela passa para a altura padrão do novo modo, mantendo a
+ * largura e o canto superior esquerdo (maximizada, só redesenha). */
+static void apply_compact(HWND hwnd)
+{
+    model.compact = cfg.compact;
+    RECT r;
+    if (!IsIconic(hwnd) && !IsZoomed(hwnd) && GetWindowRect(hwnd, &r)) {
+        r.bottom = r.top + MulDiv(def_h(), (int)GetDpiForWindow(hwnd), 96);
+        fit_to_monitor(&r);
+        SetWindowPos(hwnd, NULL, r.left, r.top, r.right - r.left, r.bottom - r.top,
+                     SWP_NOZORDER | SWP_NOACTIVATE);
+        save_pos(hwnd);
+    }
+    InvalidateRect(hwnd, NULL, FALSE);
 }
 
 /* Barras da bandeja a partir da última amostra (disco = % de tempo ativo, 0 sem disco). */
@@ -282,6 +308,7 @@ static void reset_defaults(HWND hwnd)
         return;
     int had_pdh = cfg.use_pdh, had_tray = cfg.tray;
     config_defaults(&cfg);
+    model.compact = cfg.compact;
     lang_set(cfg.lang);
     apply_timer(hwnd);
     apply_opacity(hwnd);
@@ -298,7 +325,7 @@ static void reset_defaults(HWND hwnd)
     if (IsZoomed(hwnd))
         ShowWindow(hwnd, SW_RESTORE);
     UINT dpi = GetDpiForWindow(hwnd);
-    SetWindowPos(hwnd, NULL, 0, 0, MulDiv(DEF_W, (int)dpi, 96), MulDiv(DEF_H, (int)dpi, 96),
+    SetWindowPos(hwnd, NULL, 0, 0, MulDiv(DEF_W, (int)dpi, 96), MulDiv(def_h(), (int)dpi, 96),
                  SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
     InvalidateRect(hwnd, NULL, FALSE);
     save_pos(hwnd);  /* grava o .ini */
@@ -361,6 +388,7 @@ static void show_menu(HWND hwnd, int x, int y)
     AppendMenuW(m, MF_STRING | (cfg.topmost ? MF_CHECKED : 0), IDM_TOPMOST, tr(S_MENU_TOPMOST));
     AppendMenuW(m, MF_STRING | (cfg.borderless ? MF_CHECKED : 0), IDM_BORDERLESS,
                 tr(S_MENU_BORDERLESS));
+    AppendMenuW(m, MF_STRING | (cfg.compact ? MF_CHECKED : 0), IDM_COMPACT, tr(S_MENU_COMPACT));
     AppendMenuW(m, MF_POPUP, (UINT_PTR)mo, tr(S_MENU_OPACITY));
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     AppendMenuW(m, MF_STRING | (cfg.use_pdh ? MF_CHECKED : 0), IDM_PDH, tr(S_MENU_GPU));
@@ -391,6 +419,9 @@ static void show_menu(HWND hwnd, int x, int y)
     } else if (cmd == IDM_BORDERLESS) {
         cfg.borderless = !cfg.borderless;
         apply_borderless(hwnd);
+    } else if (cmd == IDM_COMPACT) {
+        cfg.compact = !cfg.compact;
+        apply_compact(hwnd);
     } else if (cmd == IDM_PDH) {
         cfg.use_pdh = !cfg.use_pdh;
         if (cfg.use_pdh)
@@ -454,6 +485,7 @@ static void on_tick(HWND hwnd)
     ring_push(&model.rx, s.net_rx_bps);
     ring_push(&model.tx, s.net_tx_bps);
     ring_push(&model.disk, s.disk_bps);
+    ring_push(&model.disk_act, (s.flags & SAMPLE_HAS_DISK) ? s.disk_active_pct : 0.0f);
     if (model.pdh_ready)
         ring_push(&model.gpu, s.gpu_pct);
     if (cfg.tray) {
@@ -617,7 +649,7 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         MINMAXINFO *mm = (MINMAXINFO *)lp;
         UINT dpi = GetDpiForWindow(hwnd);
         mm->ptMinTrackSize.x = MulDiv(MIN_W, (int)dpi, 96);
-        mm->ptMinTrackSize.y = MulDiv(MIN_H, (int)dpi, 96);
+        mm->ptMinTrackSize.y = MulDiv(min_h(), (int)dpi, 96);
         if (cfg.borderless) {
             /* Sem bordas, maximizar cobriria o monitor inteiro (inclusive a barra
              * de tarefas): limita à área de trabalho do monitor atual. */
@@ -695,6 +727,7 @@ int WINAPI wWinMain(HINSTANCE hinst, HINSTANCE hprev, PWSTR cmdline, int show)
     }
 
     config_load(&cfg);
+    model.compact = cfg.compact;
     lang_set(cfg.lang);
 
     WNDCLASSEXW wc = {0};
@@ -721,7 +754,7 @@ int WINAPI wWinMain(HINSTANCE hinst, HINSTANCE hprev, PWSTR cmdline, int show)
     } else {
         UINT dpi = GetDpiForSystem();
         w = MulDiv(DEF_W, (int)dpi, 96);
-        h = MulDiv(DEF_H, (int)dpi, 96);
+        h = MulDiv(def_h(), (int)dpi, 96);
     }
 
     HWND hwnd = CreateWindowExW(cfg.topmost ? WS_EX_TOPMOST : 0, APP_CLASS, APP_TITLE,

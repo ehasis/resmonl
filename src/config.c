@@ -77,6 +77,7 @@ void config_defaults(Config *c)
     c->topmost     = 0;
     c->opacity     = 100;
     c->borderless  = 1;
+    c->compact     = 0;
     c->use_pdh     = 0;
     c->tray        = 1;
     c->lang        = 0;  /* UI_LANG_AUTO */
@@ -107,6 +108,7 @@ void config_load(Config *c)
 
     c->topmost    = read_int(L"TopMost", d.topmost, NULL) != 0;
     c->borderless = read_int(L"Borderless", d.borderless, NULL) != 0;
+    c->compact    = read_int(L"Compact", d.compact, NULL) != 0;
     c->use_pdh    = read_int(L"UsePdh", d.use_pdh, NULL) != 0;
     c->tray       = read_int(L"Tray", d.tray, NULL) != 0;
     wchar_t code[16];
@@ -136,6 +138,7 @@ static int write_all(const Config *c)
            write_int(L"TopMost", c->topmost) &&
            write_int(L"Opacity", c->opacity) &&
            write_int(L"Borderless", c->borderless) &&
+           write_int(L"Compact", c->compact) &&
            write_int(L"UsePdh", c->use_pdh) &&
            write_int(L"Tray", c->tray) &&
            WritePrivateProfileStringW(SECTION, L"Language", lang_code(c->lang), ini_path) &&

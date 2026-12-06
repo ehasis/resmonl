@@ -10,6 +10,7 @@ typedef struct {
     int topmost;      /* 0/1 */
     int opacity;      /* 40..100 (%) */
     int borderless;   /* 0/1 (padrão 1) */
+    int compact;      /* 0/1 (padrão 0): modo compacto, um card com as linhas sobrepostas */
     int tray;         /* 0/1 (padrão 1): ícone na bandeja com as barras de CPU, memória e disco */
     int lang;         /* UI_LANG_AUTO/PT/EN (lang.h), padrão auto: idioma do Windows */
     int use_pdh;      /* 0/1 (padrão 0): 0 = não carrega o PDH (a GPU fica sem valor, economiza ≈ 9 MB) */

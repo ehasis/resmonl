@@ -244,6 +244,139 @@ static void draw_panel(HDC dc, RECT p, const wchar_t *label, int c_label,
                   fill, c_fill, line, c_line, scale);
 }
 
+/* ---------- modo compacto ---------- */
+
+typedef struct {
+    const wchar_t *label;
+    int            c;        /* cor do rótulo (índice em SERIES) */
+    COLORREF       vcol;     /* cor do valor */
+    wchar_t        val[48];
+} LegendItem;
+
+/* Legenda em fluxo: "rótulo valor" lado a lado, quebrando a linha quando o
+ * próximo item não cabe. Devolve a coordenada y logo abaixo da última linha. */
+static int draw_legend(HDC dc, RECT p, const LegendItem *it, int n)
+{
+    const UINT F = DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS;
+    TEXTMETRICW tm;
+    SelectObject(dc, font_label);
+    GetTextMetricsW(dc, &tm);
+    int lh = tm.tmHeight + S(2), sp = S(4), gap = S(12);
+    int x = p.left, y = p.top;
+    for (int i = 0; i < n; i++) {
+        SIZE ls = {0}, vs = {0};
+        int nl = lstrlenW(it[i].label), nv = lstrlenW(it[i].val);
+        SelectObject(dc, font_label);
+        GetTextExtentPoint32W(dc, it[i].label, nl, &ls);
+        SelectObject(dc, font_value);
+        GetTextExtentPoint32W(dc, it[i].val, nv, &vs);
+        int w = ls.cx + sp + vs.cx;
+        if (x > p.left && x + w > p.right) {
+            x = p.left;
+            y += lh;
+        }
+        RECT r = { x, y, p.right, y + lh };
+        SelectObject(dc, font_label);
+        SetTextColor(dc, SERIES[it[i].c]);
+        DrawTextW(dc, it[i].label, nl, &r, DT_LEFT | F);
+        r.left += ls.cx + sp;
+        if (r.left < r.right) {
+            SelectObject(dc, font_value);
+            SetTextColor(dc, it[i].vcol);
+            DrawTextW(dc, it[i].val, nv, &r, DT_LEFT | F);
+        }
+        x += w + gap;
+    }
+    return y + lh;
+}
+
+static void draw_line(HDC dc, RECT g, const Ring *r, int c, float scale)
+{
+    int n = build_points(r, g, scale);
+    if (n >= 2) {
+        SelectObject(dc, pen_series[c]);
+        Polyline(dc, pts, n);
+    }
+}
+
+/* Um card só: legenda com os valores atuais e um gráfico com uma linha por
+ * recurso. CPU, memória, disco (% de tempo ativo) e GPU em 0..100 %; a rede
+ * usa a própria escala automática (a mesma do painel normal). */
+static void render_compact(HDC dc, const RECT *rc, const Model *m)
+{
+    const Sample *s = &m->last;
+    LegendItem it[5];
+    int n = 0;
+    int has_disk = (s->flags & SAMPLE_HAS_DISK) != 0;
+    int has_gpu  = !m->pdh_off && m->pdh_ready && (m->avail & SAMPLE_HAS_GPU);
+    wchar_t a[24], b[24];
+
+    it[n] = (LegendItem){ L"CPU", C_CPU, COL_TEXT, L"" };
+    _snwprintf(it[n].val, 48, L"%.0f%%", s->cpu_pct);
+    n++;
+    it[n] = (LegendItem){ tr(S_MEMORY), C_MEM, m->ram_level == 2 ? COL_CRIT : COL_TEXT, L"" };
+    _snwprintf(it[n].val, 48, L"%.0f%%", s->mem_pct);
+    n++;
+    it[n] = (LegendItem){ tr(S_DISK), C_DISK, has_disk ? COL_TEXT : COL_DIM, L"" };
+    if (has_disk)
+        _snwprintf(it[n].val, 48, L"%.0f%%", s->disk_active_pct);
+    else
+        lstrcpynW(it[n].val, tr(S_NA), 48);
+    n++;
+    render_fmt_rate(s->net_rx_bps, a, 24);
+    render_fmt_rate(s->net_tx_bps, b, 24);
+    it[n] = (LegendItem){ tr(S_NETWORK), C_RX, COL_TEXT, L"" };
+    _snwprintf(it[n].val, 48, L"↓ %ls  ↑ %ls", a, b);
+    n++;
+    if (!m->pdh_off) {
+        it[n] = (LegendItem){ L"GPU", C_GPU, has_gpu ? COL_TEXT : COL_DIM, L"" };
+        if (has_gpu)
+            _snwprintf(it[n].val, 48, L"%.0f%%", s->gpu_pct);
+        else
+            lstrcpynW(it[n].val, m->pdh_ready ? tr(S_NA) : L"…", 48);
+        n++;
+    }
+    for (int i = 0; i < n; i++)
+        it[i].val[47] = 0;
+
+    int pad = S(PANEL_PAD);
+    RECT p = { rc->left + pad, rc->top + pad, rc->right - pad, rc->bottom - pad };
+    if (p.right <= p.left || p.bottom <= p.top)
+        return;
+
+    int level = m->ram_level > m->commit_level ? m->ram_level : m->commit_level;
+    if (level > 0) {
+        RECT bd = p;
+        InflateRect(&bd, S(3), S(3));
+        SelectObject(dc, level == 2 ? pen_crit : pen_warn);
+        SelectObject(dc, GetStockObject(NULL_BRUSH));
+        Rectangle(dc, bd.left, bd.top, bd.right, bd.bottom);
+    }
+
+    RECT g = p;
+    g.top = draw_legend(dc, p, it, n) + S(2);
+    if (g.bottom - g.top < S(8))
+        return;
+    FillRect(dc, &g, br_panel);
+    SelectObject(dc, pen_grid);
+    for (int k = 1; k < 4; k++) {
+        int y = g.top + (g.bottom - g.top) * k / 4;
+        MoveToEx(dc, g.left, y, NULL);
+        LineTo(dc, g.right, y);
+    }
+
+    /* Ordem de desenho: a última fica por cima (CPU e memória por cima). */
+    float net_scale = scale_of(&m->rx, &m->tx, NET_FLOOR);
+    draw_line(dc, g, &m->tx, C_TX, net_scale);
+    draw_line(dc, g, &m->rx, C_RX, net_scale);
+    if (has_disk)
+        draw_line(dc, g, &m->disk_act, C_DISK, 100.0f);
+    if (has_gpu)
+        draw_line(dc, g, &m->gpu, C_GPU, 100.0f);
+    draw_line(dc, g, &m->mem, C_MEM, 100.0f);
+    draw_line(dc, g, &m->cpu, C_CPU, 100.0f);
+}
+
 void render_paint(HDC dc, const RECT *rc, const Model *m)
 {
     const float GB = 1024.0f * 1024.0f * 1024.0f;
@@ -252,6 +385,10 @@ void render_paint(HDC dc, const RECT *rc, const Model *m)
 
     FillRect(dc, rc, br_bg);
     SetBkMode(dc, TRANSPARENT);
+    if (m->compact) {
+        render_compact(dc, rc, m);
+        return;
+    }
 
     int pad = S(PANEL_PAD);
     int ph = (rc->bottom - rc->top - pad) / render_panels(m);
