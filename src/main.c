@@ -58,6 +58,7 @@ enum {
     IDM_ABOUT,
     IDM_EXIT,
     IDM_LANG     = 400,  /* + UI_LANG_*; faixas com base própria ficam depois dos itens simples */
+    IDM_SHOW     = 500,  /* + índice em SHOW_ITEMS (a GPU é o IDM_PDH) */
 };
 static const int INTERVALS[] = { 500, 1000, 2000, 5000 };
 static const wchar_t *INTERVAL_TXT[] = { NULL /* tr(S_INTERVAL_HALF) */, L"1 s", L"2 s", L"5 s" };
@@ -71,6 +72,8 @@ static const int LANG_MENU_ORDER[UI_LANG_COUNT] = {
     UI_LANG_AUTO, UI_LANG_DE, UI_LANG_EN, UI_LANG_ES, UI_LANG_FR, UI_LANG_IT, UI_LANG_PT,
 };
 static const int OPACITIES[] = { 100, 90, 80, 70, 60 };
+/* Submenu Exibir (a GPU vem depois, ligada ao PDH). */
+static const int SHOW_ITEMS[] = { SHOW_CPU, SHOW_MEM, SHOW_DISK, SHOW_NET };
 #define COUNT(a) ((int)(sizeof(a) / sizeof((a)[0])))
 
 static Config  cfg;
@@ -324,6 +327,7 @@ static void reset_defaults(HWND hwnd)
     int had_pdh = cfg.use_pdh, had_tray = cfg.tray;
     config_defaults(&cfg);
     model.compact = cfg.compact;
+    model.show = cfg.show;
     lang_set(cfg.lang);
     apply_timer(hwnd);
     apply_opacity(hwnd);
@@ -370,7 +374,7 @@ static void show_about(HWND hwnd)
 static void show_menu(HWND hwnd, int x, int y)
 {
     HMENU m = CreatePopupMenu(), mi = CreatePopupMenu(), mo = CreatePopupMenu();
-    HMENU ml = CreatePopupMenu();
+    HMENU ml = CreatePopupMenu(), ms = CreatePopupMenu();
     wchar_t txt[16];
 
     int cur_i = 0, cur_o = 0;
@@ -395,6 +399,19 @@ static void show_menu(HWND hwnd, int x, int y)
         AppendMenuW(ml, MF_STRING, IDM_LANG + l, l ? LANG_NAMES[l] : tr(S_MENU_LANG_AUTO));
         if (l == cfg.lang) cur_l = i;
     }
+    /* Exibir: o último indicador visível fica desabilitado (a janela nunca fica vazia). */
+    int visible = cfg.use_pdh;
+    for (int i = 0; i < COUNT(SHOW_ITEMS); i++)
+        visible += (cfg.show & SHOW_ITEMS[i]) != 0;
+    const wchar_t *show_txt[] = { L"CPU", tr(S_MEMORY), tr(S_DISK), tr(S_NETWORK) };
+    for (int i = 0; i < COUNT(SHOW_ITEMS); i++) {
+        int on = (cfg.show & SHOW_ITEMS[i]) != 0;
+        AppendMenuW(ms, MF_STRING | (on ? MF_CHECKED : 0) | (on && visible == 1 ? MF_GRAYED : 0),
+                    IDM_SHOW + i, show_txt[i]);
+    }
+    AppendMenuW(ms, MF_STRING | (cfg.use_pdh ? MF_CHECKED : 0) |
+                    (cfg.use_pdh && visible == 1 ? MF_GRAYED : 0), IDM_PDH, L"GPU");
+
     /* Por posição: os IDs não seguem a ordem do submenu. */
     CheckMenuRadioItem(ml, 0, UI_LANG_COUNT - 1, cur_l, MF_BYPOSITION);
 
@@ -406,7 +423,7 @@ static void show_menu(HWND hwnd, int x, int y)
     AppendMenuW(m, MF_STRING | (cfg.compact ? MF_CHECKED : 0), IDM_COMPACT, tr(S_MENU_COMPACT));
     AppendMenuW(m, MF_POPUP, (UINT_PTR)mo, tr(S_MENU_OPACITY));
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
-    AppendMenuW(m, MF_STRING | (cfg.use_pdh ? MF_CHECKED : 0), IDM_PDH, tr(S_MENU_GPU));
+    AppendMenuW(m, MF_POPUP, (UINT_PTR)ms, tr(S_MENU_SHOW));
     AppendMenuW(m, MF_POPUP, (UINT_PTR)mi, tr(S_MENU_INTERVAL));
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     AppendMenuW(m, MF_STRING | (cfg.tray ? MF_CHECKED : 0), IDM_TRAY, tr(S_MENU_TRAY));
@@ -436,6 +453,10 @@ static void show_menu(HWND hwnd, int x, int y)
         apply_borderless(hwnd);
     } else if (cmd == IDM_COMPACT) {
         toggle_compact(hwnd);
+    } else if (cmd >= IDM_SHOW && cmd < IDM_SHOW + COUNT(SHOW_ITEMS)) {
+        cfg.show ^= SHOW_ITEMS[cmd - IDM_SHOW];
+        model.show = cfg.show;
+        InvalidateRect(hwnd, NULL, FALSE);
     } else if (cmd == IDM_PDH) {
         cfg.use_pdh = !cfg.use_pdh;
         if (cfg.use_pdh)
@@ -742,6 +763,7 @@ int WINAPI wWinMain(HINSTANCE hinst, HINSTANCE hprev, PWSTR cmdline, int show)
 
     config_load(&cfg);
     model.compact = cfg.compact;
+    model.show = cfg.show;
     lang_set(cfg.lang);
 
     WNDCLASSEXW wc = {0};

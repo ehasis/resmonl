@@ -61,7 +61,7 @@ PDH, the Windows performance counter API, costs about 9 MB and 2 s at startup. T
    - **Borderless**
    - **Compact mode:** a single card with one line per resource, drawn over each other, and the current values above it (CPU, memory, disk and GPU in %, disk as active time; network on its own automatic scale). Each mode remembers its own window height (150 px by default in compact mode)
    - **Opacity:** from 100 % down to 60 %
-   - **Show GPU:** turns the GPU panel on or off. It uses Windows PDH and costs about 9 MB of memory. When off, the card disappears and the other cards get taller; the window size does not change. PDH memory is only released when the app restarts
+   - **Show:** turns each indicator on or off (CPU, Memory, Disk, Network, GPU). Hidden cards disappear and the others get taller; the window size does not change. The last visible indicator cannot be turned off. GPU uses Windows PDH and costs about 9 MB of memory, which is only released when the app restarts
    - **Interval:** 0.5 s, 1 s, 2 s or 5 s
    - **Tray icon:** turns the icon with the CPU, memory and disk bars on or off. Turning it off brings back a window that was hidden through the icon
    - **Start with Windows:** opens resmonl when you sign in to Windows (the user's `Run` registry key, no administrator needed). If the `.exe` moves to another folder, check it again
@@ -88,6 +88,7 @@ The memory alert limits can only be changed by editing the file. Edit it with re
 | `Compact` | `0` | Compact mode: one card with overlapping lines (0/1) |
 | `HCompact` | — | Window height in compact mode, in pixels (`H` is the height in normal mode) |
 | `UsePdh` | `0` | GPU panel through PDH (0/1) |
+| `ShowCpu`, `ShowMemory`, `ShowDisk`, `ShowNetwork` | `1` | Show each indicator (0/1) |
 | `Tray` | `1` | Tray icon (0/1) |
 | `Language` | `auto` | Interface language: `auto` (follows Windows), `pt`, `en`, `es`, `de`, `fr` or `it` |
 | `CommitWarn` / `CommitCrit` | `80` / `90` | Commit alert, in % of the commit limit |

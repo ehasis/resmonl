@@ -5,6 +5,7 @@
 #include <windows.h>
 #include "ring.h"
 #include "collect/collect.h"
+#include "config.h"
 
 typedef struct {
     Ring     cpu, mem, disk, rx, tx, gpu;
@@ -16,6 +17,7 @@ typedef struct {
     int      ram_level;     /* alerta da memória: 0 normal, 1 atenção, 2 crítico */
     int      commit_level;
     int      compact;    /* 1 = modo compacto: um card só, com as linhas sobrepostas */
+    int      show;       /* SHOW_* (config.h): indicadores visíveis, além da GPU */
 } Model;
 
 /* Cores compartilhadas com o ícone da bandeja (tray.c). */
@@ -28,9 +30,13 @@ typedef struct {
 
 #define PANEL_PAD 6  /* margem entre painéis e nas bordas, em px lógicos */
 
-/* Painéis visíveis: sem o PDH (GPU desativada), o card da GPU some e os outros
- * dividem a altura da janela, que não muda. */
-static inline int render_panels(const Model *m) { return m->pdh_off ? 4 : 5; }
+/* Painéis visíveis (menu Exibir; a GPU some sem o PDH): os outros dividem a
+ * altura da janela, que não muda. */
+static inline int render_panels(const Model *m)
+{
+    return !!(m->show & SHOW_CPU) + !!(m->show & SHOW_MEM) + !!(m->show & SHOW_DISK) +
+           !!(m->show & SHOW_NET) + !m->pdh_off;
+}
 
 void render_init(UINT dpi);   /* (re)cria fontes, canetas e pincéis para o DPI */
 void render_free(void);

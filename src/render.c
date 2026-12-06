@@ -311,23 +311,31 @@ static void render_compact(HDC dc, const RECT *rc, const Model *m)
     int has_gpu  = !m->pdh_off && m->pdh_ready && (m->avail & SAMPLE_HAS_GPU);
     wchar_t a[24], b[24];
 
-    it[n] = (LegendItem){ L"CPU", C_CPU, COL_TEXT, L"" };
-    _snwprintf(it[n].val, 48, L"%.0f%%", s->cpu_pct);
-    n++;
-    it[n] = (LegendItem){ tr(S_MEMORY), C_MEM, m->ram_level == 2 ? COL_CRIT : COL_TEXT, L"" };
-    _snwprintf(it[n].val, 48, L"%.0f%%", s->mem_pct);
-    n++;
-    it[n] = (LegendItem){ tr(S_DISK), C_DISK, has_disk ? COL_TEXT : COL_DIM, L"" };
-    if (has_disk)
-        _snwprintf(it[n].val, 48, L"%.0f%%", s->disk_active_pct);
-    else
-        lstrcpynW(it[n].val, tr(S_NA), 48);
-    n++;
-    render_fmt_rate(s->net_rx_bps, a, 24);
-    render_fmt_rate(s->net_tx_bps, b, 24);
-    it[n] = (LegendItem){ tr(S_NETWORK), C_RX, COL_TEXT, L"" };
-    _snwprintf(it[n].val, 48, L"↓ %ls  ↑ %ls", a, b);
-    n++;
+    if (m->show & SHOW_CPU) {
+        it[n] = (LegendItem){ L"CPU", C_CPU, COL_TEXT, L"" };
+        _snwprintf(it[n].val, 48, L"%.0f%%", s->cpu_pct);
+        n++;
+    }
+    if (m->show & SHOW_MEM) {
+        it[n] = (LegendItem){ tr(S_MEMORY), C_MEM, m->ram_level == 2 ? COL_CRIT : COL_TEXT, L"" };
+        _snwprintf(it[n].val, 48, L"%.0f%%", s->mem_pct);
+        n++;
+    }
+    if (m->show & SHOW_DISK) {
+        it[n] = (LegendItem){ tr(S_DISK), C_DISK, has_disk ? COL_TEXT : COL_DIM, L"" };
+        if (has_disk)
+            _snwprintf(it[n].val, 48, L"%.0f%%", s->disk_active_pct);
+        else
+            lstrcpynW(it[n].val, tr(S_NA), 48);
+        n++;
+    }
+    if (m->show & SHOW_NET) {
+        render_fmt_rate(s->net_rx_bps, a, 24);
+        render_fmt_rate(s->net_tx_bps, b, 24);
+        it[n] = (LegendItem){ tr(S_NETWORK), C_RX, COL_TEXT, L"" };
+        _snwprintf(it[n].val, 48, L"↓ %ls  ↑ %ls", a, b);
+        n++;
+    }
     if (!m->pdh_off) {
         it[n] = (LegendItem){ L"GPU", C_GPU, has_gpu ? COL_TEXT : COL_DIM, L"" };
         if (has_gpu)
@@ -344,7 +352,9 @@ static void render_compact(HDC dc, const RECT *rc, const Model *m)
     if (p.right <= p.left || p.bottom <= p.top)
         return;
 
-    int level = m->ram_level > m->commit_level ? m->ram_level : m->commit_level;
+    /* Borda do alerta de memória só com a memória visível. */
+    int level = !(m->show & SHOW_MEM) ? 0
+              : m->ram_level > m->commit_level ? m->ram_level : m->commit_level;
     if (level > 0) {
         RECT bd = p;
         InflateRect(&bd, S(3), S(3));
@@ -366,15 +376,19 @@ static void render_compact(HDC dc, const RECT *rc, const Model *m)
     }
 
     /* Ordem de desenho: a última fica por cima (CPU e memória por cima). */
-    float net_scale = scale_of(&m->rx, &m->tx, NET_FLOOR);
-    draw_line(dc, g, &m->tx, C_TX, net_scale);
-    draw_line(dc, g, &m->rx, C_RX, net_scale);
-    if (has_disk)
+    if (m->show & SHOW_NET) {
+        float net_scale = scale_of(&m->rx, &m->tx, NET_FLOOR);
+        draw_line(dc, g, &m->tx, C_TX, net_scale);
+        draw_line(dc, g, &m->rx, C_RX, net_scale);
+    }
+    if (has_disk && (m->show & SHOW_DISK))
         draw_line(dc, g, &m->disk_act, C_DISK, 100.0f);
     if (has_gpu)
         draw_line(dc, g, &m->gpu, C_GPU, 100.0f);
-    draw_line(dc, g, &m->mem, C_MEM, 100.0f);
-    draw_line(dc, g, &m->cpu, C_CPU, 100.0f);
+    if (m->show & SHOW_MEM)
+        draw_line(dc, g, &m->mem, C_MEM, 100.0f);
+    if (m->show & SHOW_CPU)
+        draw_line(dc, g, &m->cpu, C_CPU, 100.0f);
 }
 
 void render_paint(HDC dc, const RECT *rc, const Model *m)
@@ -390,57 +404,67 @@ void render_paint(HDC dc, const RECT *rc, const Model *m)
         return;
     }
 
+    int np = render_panels(m);
+    if (np == 0)
+        return;
     int pad = S(PANEL_PAD);
-    int ph = (rc->bottom - rc->top - pad) / render_panels(m);
+    int ph = (rc->bottom - rc->top - pad) / np;
     RECT p = { rc->left + pad, rc->top + pad, rc->right - pad, 0 };
 #define NEXT() (p.bottom = p.top + ph - pad)
 #define ADVANCE() (p.top += ph)
 
-    /* CPU */
-    NEXT();
-    _snwprintf(v, 64, L"%.0f%%", s->cpu_pct);
-    draw_panel(dc, p, L"CPU", C_CPU, v, &m->cpu, C_CPU, NULL, 0, 100.0f);
-    ADVANCE();
+    /* Cada painel só entra se estiver marcado no menu Exibir. */
+    if (m->show & SHOW_CPU) {
+        NEXT();
+        _snwprintf(v, 64, L"%.0f%%", s->cpu_pct);
+        draw_panel(dc, p, L"CPU", C_CPU, v, &m->cpu, C_CPU, NULL, 0, 100.0f);
+        ADVANCE();
+    }
 
     /* Memória */
-    NEXT();
-    /* RAM em uso + commit (comprometida / limite); cada trecho fica vermelho
-     * no nível crítico do seu alerta, e a borda segue o pior dos dois. */
-    _snwprintf(v, 64, L"%.0f%%  ·  %.0f / %.0f GB", s->mem_pct,
-               s->mem_used / GB, s->mem_total / GB);
-    if (s->commit_limit)
-        _snwprintf(c, 48, L"  ·  %.0f / %.0f GB", s->commit_used / GB,
-                   s->commit_limit / GB);
-    draw_panel_ex(dc, p, tr(S_MEMORY), C_MEM,
-                  v, m->ram_level == 2 ? COL_CRIT : COL_TEXT,
-                  s->commit_limit ? c : NULL, m->commit_level == 2 ? COL_CRIT : COL_TEXT,
-                  m->ram_level > m->commit_level ? m->ram_level : m->commit_level,
-                  &m->mem, C_MEM, NULL, 0, 100.0f);
-    ADVANCE();
-
-    /* Disco */
-    NEXT();
-    /* Disco via IOCTL (disk.c): não depende do PDH. */
-    if (!(s->flags & SAMPLE_HAS_DISK)) {
-        draw_panel(dc, p, tr(S_DISK), C_DISK, tr(S_NA), NULL, 0, NULL, 0, 1.0f);
-    } else {
-        render_fmt_rate(s->disk_bps, a, 24);
-        _snwprintf(v, 64, L"%ls  ·  %.0f%%", a, s->disk_active_pct);
-        draw_panel(dc, p, tr(S_DISK), C_DISK, v, &m->disk, C_DISK, NULL, 0,
-                   scale_of(&m->disk, NULL, DISK_FLOOR));
+    if (m->show & SHOW_MEM) {
+        NEXT();
+        /* RAM em uso + commit (comprometida / limite); cada trecho fica vermelho
+         * no nível crítico do seu alerta, e a borda segue o pior dos dois. */
+        _snwprintf(v, 64, L"%.0f%%  ·  %.0f / %.0f GB", s->mem_pct,
+                   s->mem_used / GB, s->mem_total / GB);
+        if (s->commit_limit)
+            _snwprintf(c, 48, L"  ·  %.0f / %.0f GB", s->commit_used / GB,
+                       s->commit_limit / GB);
+        draw_panel_ex(dc, p, tr(S_MEMORY), C_MEM,
+                      v, m->ram_level == 2 ? COL_CRIT : COL_TEXT,
+                      s->commit_limit ? c : NULL, m->commit_level == 2 ? COL_CRIT : COL_TEXT,
+                      m->ram_level > m->commit_level ? m->ram_level : m->commit_level,
+                      &m->mem, C_MEM, NULL, 0, 100.0f);
+        ADVANCE();
     }
-    ADVANCE();
+
+    /* Disco via IOCTL (disk.c): não depende do PDH. */
+    if (m->show & SHOW_DISK) {
+        NEXT();
+        if (!(s->flags & SAMPLE_HAS_DISK)) {
+            draw_panel(dc, p, tr(S_DISK), C_DISK, tr(S_NA), NULL, 0, NULL, 0, 1.0f);
+        } else {
+            render_fmt_rate(s->disk_bps, a, 24);
+            _snwprintf(v, 64, L"%ls  ·  %.0f%%", a, s->disk_active_pct);
+            draw_panel(dc, p, tr(S_DISK), C_DISK, v, &m->disk, C_DISK, NULL, 0,
+                       scale_of(&m->disk, NULL, DISK_FLOOR));
+        }
+        ADVANCE();
+    }
 
     /* Rede: área = recebido, linha = enviado */
-    NEXT();
-    render_fmt_rate(s->net_rx_bps, a, 24);
-    render_fmt_rate(s->net_tx_bps, b, 24);
-    _snwprintf(v, 64, L"↓ %ls   ↑ %ls", a, b);
-    draw_panel(dc, p, tr(S_NETWORK), C_RX, v, &m->rx, C_RX, &m->tx, C_TX,
-               scale_of(&m->rx, &m->tx, NET_FLOOR));
-    ADVANCE();
+    if (m->show & SHOW_NET) {
+        NEXT();
+        render_fmt_rate(s->net_rx_bps, a, 24);
+        render_fmt_rate(s->net_tx_bps, b, 24);
+        _snwprintf(v, 64, L"↓ %ls   ↑ %ls", a, b);
+        draw_panel(dc, p, tr(S_NETWORK), C_RX, v, &m->rx, C_RX, &m->tx, C_TX,
+                   scale_of(&m->rx, &m->tx, NET_FLOOR));
+        ADVANCE();
+    }
 
-    /* GPU: sem card quando o PDH está desativado (render_panels conta 4). */
+    /* GPU: sem card quando o PDH está desativado. */
     if (!m->pdh_off) {
         NEXT();
         if (!m->pdh_ready) {

@@ -79,6 +79,7 @@ void config_defaults(Config *c)
     c->borderless  = 1;
     c->compact     = 0;
     c->use_pdh     = 0;
+    c->show        = SHOW_ALL;
     c->tray        = 1;
     c->lang        = 0;  /* UI_LANG_AUTO */
     c->commit_warn = 80;
@@ -110,6 +111,12 @@ void config_load(Config *c)
     c->borderless = read_int(L"Borderless", d.borderless, NULL) != 0;
     c->compact    = read_int(L"Compact", d.compact, NULL) != 0;
     c->use_pdh    = read_int(L"UsePdh", d.use_pdh, NULL) != 0;
+    c->show = (read_int(L"ShowCpu", 1, NULL) ? SHOW_CPU : 0) |
+              (read_int(L"ShowMemory", 1, NULL) ? SHOW_MEM : 0) |
+              (read_int(L"ShowDisk", 1, NULL) ? SHOW_DISK : 0) |
+              (read_int(L"ShowNetwork", 1, NULL) ? SHOW_NET : 0);
+    if (!c->show && !c->use_pdh)
+        c->show = SHOW_CPU;
     c->tray       = read_int(L"Tray", d.tray, NULL) != 0;
     wchar_t code[16];
     GetPrivateProfileStringW(SECTION, L"Language", L"auto", code, 16, ini_path);
@@ -142,6 +149,10 @@ static int write_all(const Config *c)
            write_int(L"Borderless", c->borderless) &&
            write_int(L"Compact", c->compact) &&
            write_int(L"UsePdh", c->use_pdh) &&
+           write_int(L"ShowCpu", (c->show & SHOW_CPU) != 0) &&
+           write_int(L"ShowMemory", (c->show & SHOW_MEM) != 0) &&
+           write_int(L"ShowDisk", (c->show & SHOW_DISK) != 0) &&
+           write_int(L"ShowNetwork", (c->show & SHOW_NET) != 0) &&
            write_int(L"Tray", c->tray) &&
            WritePrivateProfileStringW(SECTION, L"Language", lang_code(c->lang), ini_path) &&
            write_int(L"CommitWarn", c->commit_warn) &&

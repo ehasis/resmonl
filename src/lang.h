@@ -23,7 +23,7 @@ typedef enum {
     S_MENU_TOPMOST,
     S_MENU_BORDERLESS,
     S_MENU_COMPACT,
-    S_MENU_GPU,
+    S_MENU_SHOW,      /* submenu Exibir: CPU, memória, disco, rede, GPU */
     S_MENU_TRAY,
     S_MENU_AUTOSTART,
     S_MENU_LANGUAGE,
