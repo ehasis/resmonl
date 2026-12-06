@@ -228,6 +228,7 @@ Items raised in the interview and deliberately left out:
 - Choose which disks and NICs count toward the total
 - Per-core, per-disk, per-interface and per-GPU metrics
 - Top N processes per resource
+- Compact mode: the 5 indicators combined into a single card, with overlapping colored lines (one per resource) and a small legend with the current values. CPU, memory and GPU are already 0–100 %; disk and network need their own scale (e.g. each line normalized to its auto-scale max). Toggle via the context menu, saved in the `.ini`. Added on 2026-12-05
 - Borderless overlay/HUD mode, pinned to a corner
 - Light and dark themes following the system (`AppsUseLightTheme`)
 - CRT-free build (`-nostdlib -nostartfiles`, custom `wWinMainCRTStartup`, no `api-ms-win-crt-*`). Estimated gain: 5 to 10 KB in the exe and RAM ≈ 0 (`gdi32full`, `combase` and `pdh` load `ucrtbase` anyway, checked on 2026-12-03); requires formatting floats by hand (`wsprintfW` doesn't format them). Moved out of Phase 4 on 2026-12-03: the exe was already 44 KB
