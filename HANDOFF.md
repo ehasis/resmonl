@@ -9,7 +9,7 @@
 - "Show" submenu (decision 12) in place of "Show GPU": CPU, Memory, Disk, Network, GPU (`ShowCpu`/`ShowMemory`/`ShowDisk`/`ShowNetwork`, GPU = `ShowGpu`, formerly `UsePdh`, migrated on save); the last visible item is grayed out
 - Memory card label shortened to "Mem" ("Mém" in fr; de keeps "Speicher"); the Show menu and the tooltip keep the full name
 - Tested through the real menu: toggling compact (7×, GDI/USER constant), height per mode across restarts, hiding CPU, grayed last item, compact with memory + network only
-- `.exe` at 66.0 KB (67 584 bytes)
+- Version 1.1.0 (tag `v1.1.0`, asset `resmonl-1.1.0-win64.zip`); `.exe` at 66.0 KB (67 584 bytes)
 
 ## Next step
 1. User: try compact mode and the Show menu in daily use (readability of the overlapping lines)
