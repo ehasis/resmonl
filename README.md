@@ -1,10 +1,15 @@
 <h1><img src="docs/icon.png" width="48" height="48" align="absmiddle" alt=""> Resource Monitor Lite (resmonl)</h1>
 
-**A tiny Windows resource monitor: CPU, memory, disk, network and GPU graphs in a 63 KB `.exe`, using about 2 MB of RAM.**
+**A tiny Windows resource monitor: CPU, memory, disk, network and GPU graphs in a 66 KB `.exe`, using about 2 MB of RAM.**
 
-<p align="center"><img src="docs/screenshot.png" width="300" alt="resmonl window with the CPU, memory, disk, network and GPU graphs"></p>
+<p align="center">
+  <img src="docs/screenshot.png" width="300" align="top" alt="resmonl window with the CPU, memory, disk, network and GPU graphs">
+  &nbsp;&nbsp;
+  <img src="docs/screenshot-compact.png" width="300" align="top" alt="resmonl in compact mode: one card with the CPU, memory, disk, network and GPU lines over each other">
+</p>
+<p align="center"><sub>Normal mode (left) and compact mode (right)</sub></p>
 
-An **ultra-light** resource monitor for Windows: a compact window with 5 live graphs (CPU, memory, disk, network and GPU) and a tray icon with CPU, memory and disk bars. Written in C using only Win32 + GDI, with no frameworks and no external DLLs: a single `.exe` of about 63 KB, with the user interface in Portuguese, English, Spanish, German, French and Italian built in.
+An **ultra-light** resource monitor for Windows: a compact window with 5 live graphs (CPU, memory, disk, network and GPU) and a tray icon with CPU, memory and disk bars. Written in C using only Win32 + GDI, with no frameworks and no external DLLs: a single `.exe` of about 66 KB, with the user interface in Portuguese, English, Spanish, German, French and Italian built in.
 
 ## What it shows
 
@@ -168,7 +173,7 @@ llvm-objdump -p build\resmonl.exe | Select-String "DLL Name"
 ```
 build.bat            build script (release, debug, probe)
 res/                 icon, manifest (per-monitor v2 DPI) and .rc
-docs/                README images (icon and screenshot)
+docs/                README images (icon and screenshots)
 src/main.c           window, menu, timer and applied settings
 src/render.c         panel drawing with GDI (backbuffer, no per-frame allocation)
 src/config.c         reading and writing resmonl.ini
